@@ -1,4 +1,24 @@
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+export function limitFootReach(ankle,hipX){
+  // Never leave a world-planted foot behind a rapidly advancing pelvis.
+  const dx=ankle.x-hipX,dz=ankle.z;
+  const distance=Math.hypot(dx,dz),scale=distance>.42?.42/distance:1;
+  ankle.x=hipX+dx*scale;ankle.z=dz*scale;
+  return ankle;
+}
+// Visual weight shift only: does not alter reach, rules, or blade direction.
+export function attackWeight(elapsed,wind,zone){
+  const p=Math.max(0,Math.min(1,(elapsed-wind+.14)/.14));
+  const air=zone==='men'?.045:zone==='smallMen'?.025:0;
+  const landing=Math.max(0,Math.min(1,(elapsed-wind)/.16));
+  return air*Math.sin(p*Math.PI)-.025*Math.sin(landing*Math.PI);
+}
+// Low-clearance follow-through steps. One foot stays grounded throughout.
+export function followStep(elapsed,wind){
+  const elapsedStep=Math.max(0,elapsed-wind),duration=.24;
+  const phase=Math.floor(elapsedStep/duration),progress=(elapsedStep-phase*duration)/duration;
+  return {phase,swing:phase%2,blend:smooth(progress),lift:Math.sin(progress*Math.PI)*.018};
+}
 // Keep the attack on the target line through contact.  Only the zanshin
 // follow-through may carry the fighter into the passing lane.
 export function attackPassProgress(elapsed,wind){return smooth((elapsed-wind)/.20);}

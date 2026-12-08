@@ -4,11 +4,25 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {strikeFinish} from '../src/footwork.js';
 import {Match} from '../src/engine.js';
+import * as T from 'three';
+import {Dojo} from '../src/scene.js';
 
-test('final v1.2 referee geometry is preserved verbatim',()=>{
-  const extract=s=>s.slice(s.indexOf('  buildReferees(){'),s.indexOf('  setNames(')).replace(/\r/g,'');
+test('v1.2 referee design is preserved outside the repaired sleeve joins',()=>{
+  const extract=s=>s.slice(s.indexOf('  buildReferees(){'),s.indexOf('  setNames(')).replace(/\r/g,'').replace(/      tailorReferee\(root,shirt,shirtShade,trousers\);\n/,'').replace(/        const arm=new T.Group\(\);[\s\S]*?        ellipsoid\(arm,.052/, '        ellipsoid(arm,.052');
   const baseline=execFileSync('git',['show','174009a:src/scene.js'],{encoding:'utf8'});
   assert.equal(extract(readFileSync(new URL('../src/scene.js',import.meta.url),'utf8')),extract(baseline));
+});
+test('all six referee sleeve heads overlap the torso at the shoulder pivot',()=>{
+  const dojo={scene:new T.Scene()};Dojo.prototype.buildReferees.call(dojo);
+  assert.equal(dojo.referees.length,3);
+  for(const flags of dojo.referees)for(const arm of Object.values(flags)){
+    const head=arm.getObjectByName('referee-sleeve-head');assert.ok(head);
+    // At the sleeve centre the shirt radius is at least .199, z-radius .151.
+    // The inward half of the closed sleeve head therefore lies inside shirt.
+    assert.ok(Math.abs(arm.position.x)-.077<.199);
+    assert.ok(head.scale.z*.077>.08);
+    assert.equal(head.parent,arm);
+  }
 });
 test('live-game finish contacts first and clears sideways before crossing',()=>{
   for(const gap of [1.58,1.8,2.52]){

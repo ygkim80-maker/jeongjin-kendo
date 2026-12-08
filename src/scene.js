@@ -2,7 +2,7 @@ import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attackMotion} from './motion.js';
-import {attackPassProgress,attackTravel,isPassingCut,strikeFinish} from './footwork.js';
+import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -25,6 +25,21 @@ function box(parent,w,h,d,m,x=0,y=0,z=0){return mesh(new T.BoxGeometry(w,h,d),m,
 function ellipsoid(parent,r,s,m,x,y,z){const o=mesh(new T.SphereGeometry(r,24,16),m,parent,x,y,z);o.scale.set(...s);return o;}
 function rod(parent,r,m){return mesh(new T.CylinderGeometry(r,r,1,12),m,parent);}
 function between(obj,a,b){obj.position.copy(a).add(b).multiplyScalar(.5);obj.scale.y=a.distanceTo(b);obj.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());}
+function tailorReferee(root,shirt,shade,trousers){
+  // Small fabric planes, not inflated shoulder balls. The front remains
+  // distinct from the back when the chief referee faces the competitors.
+  for(const sign of [-1,1]){
+    const collarLeaf=box(root,.066,.085,.014,shirt,sign*.045,1.565,.133);
+    collarLeaf.rotation.z=sign*.30;
+    const pocket=box(root,.068,.070,.009,shade,sign*.104,1.395,.151);
+    if(sign<0)pocket.visible=false;
+    const seam=box(root,.007,.28,.008,shade,sign*.145,1.19,.117);
+    seam.rotation.z=sign*.08;
+    // Pressed trouser lines and a fabric bridge soften the peg-leg silhouette.
+    box(root,.007,.57,.008,trousers,sign*.115,.54,.095);
+  }
+  box(root,.15,.018,.009,shade,0,1.49,-.144);
+}
 function curve(parent,points,r,m){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),24,r,6,false),m,parent);}
 function batchStatic(parent,exclude=new Set()){
   const batches=new Map();
@@ -104,6 +119,18 @@ export class Dojo {
   resize(){const r=this.canvas.getBoundingClientRect();this.width=r.width;this.height=r.height;this.renderer.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
   buildDojo(){
     const s=this.scene,wood=mat('#5c4530'),dark=mat('#2b3832'),wall=mat('#909b89'),paper=mat('#d6d7b5');
+    // Restrained architectural detail: warm timber panels, shadow gaps and
+    // a continuous ceiling glow, without extra shadow-casting lights.
+    const panel=mat('#354039',.88),trim=mat('#8b7050',.65);
+    for(let x=-9;x<=9;x+=1.5){
+      box(s,1.46,.68,.07,panel,x,.48,-5.66);
+      box(s,1.46,.025,.09,trim,x,.84,-5.61);
+    }
+    const warmGlow=new T.MeshBasicMaterial({color:'#ffe6b8'});
+    for(const x of [-6.6,0,6.6]){
+      box(s,2.5,.035,.18,dark,x,5.55,-3.8);
+      box(s,2.30,.012,.105,warmGlow,x,5.525,-3.8);
+    }
     const floor=mat('#ffffff',.57);floor.map=woodTexture();floor.map.anisotropy=this.renderer.capabilities.getMaxAnisotropy();box(s,24,.15,20,floor,0,-.1,0);
     box(s,24,7,.25,wall,0,3.4,-6);box(s,.25,7,20,wall,-10,3.4,0);
     box(s,24,1,.2,dark,0,.42,-5.8);
@@ -199,19 +226,22 @@ export class Dojo {
       const flags={};
       const redSign=Math.abs(p.x)<.1?-1:1;
       for(const [name,sign,color] of [['red',redSign,red],['white',-redSign,white]]){
-        const arm=new T.Group();arm.position.set(sign*(p.shoulder-.012),1.54,0);root.add(arm);
+        const arm=new T.Group();arm.position.set(sign*(p.shoulder-.045),1.54,0);root.add(arm);
         const elbow=V(sign*.065,-.285,.035),hand=V(sign*.018,-.535,.115);
-        // Start the sleeve inside the shirt's shoulder rather than at its
-        // outside edge. This closes the visible slit without adding a round
-        // shoulder pad or changing the flag arm's pivot.
-        const sleeve=mesh(new T.CylinderGeometry(.060,.055,1,12),shirt,arm);
-        between(sleeve,V(-sign*.055,.045,-.035),elbow);
+        // A flattened fabric sleeve head overlaps the torso in both depth
+        // and width. The old diagonal cylinder left its upper rim exposed.
+        // Keep this on the arm pivot so the join remains covered when raised.
+        const sleeveHead=ellipsoid(arm,.077,[1,.8,1.12],shirt,0,-.015,0);
+        sleeveHead.name='referee-sleeve-head';
+        const sleeve=mesh(new T.CylinderGeometry(.071,.055,1,16),shirt,arm);
+        between(sleeve,V(-sign*.025,.005,0),elbow);
         ellipsoid(arm,.052,[.88,.90,.82],skin,...elbow.toArray());
         const forearm=rod(arm,.043,skin);between(forearm,elbow,hand);
         ellipsoid(arm,.047,[.88,1.08,.84],skin,...hand.toArray());
         const pole=rod(arm,.009,stick);between(pole,hand,V(hand.x+sign*.022,-.96,.115));
         box(arm,.23,.25,.008,color,hand.x+.1,-.82,.115);flags[name]=arm;
       }
+      tailorReferee(root,shirt,shirtShade,trousers);
       batchStatic(root);this.referees.push(flags);
     }
   }
@@ -403,21 +433,23 @@ class Fighter {
     const blend=1-Math.exp(-dt*(f.state==='attack'?40:16));
     this.pose.hand.lerp(hand,blend);this.pose.tip.lerp(tip,blend);this.pose.lean=mix(this.pose.lean,lean,blend);this.pose.lunge=mix(this.pose.lunge,lunge,blend);
     for(const [name,value] of Object.entries({twist,sink,frontLift,backLift,frontOffset,backOffset}))this.pose[name]=mix(this.pose[name],value,blend);
-    this.body.position.y=breath+this.pose.sink;this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;
+    this.body.position.y=breath+this.pose.sink+(f.state==='attack'?attackWeight(f.elapsed,wind,f.zone):0);this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;
     this.head.rotation.y=Math.sin(time*.8)*.012-this.pose.twist*.65;this.head.rotation.x=-this.pose.lean*.6;this.ribbon.rotation.x=Math.sin(time*4)*.12+this.pose.lean*2;
     // Follow-through is locomotion too: do not freeze both feet while the
     // attack state still carries the torso into the passing lane.
     const following=f.state==='attack'&&f.elapsed>wind;
     const visualSpeed=(this.root.position.x-(this.previousRootX??this.root.position.x))/Math.max(dt,.001);
     this.previousRootX=this.root.position.x;
-    const walking=(f.state!=='attack'||following)&&(Math.abs(f.velocity)>.08||Math.abs(visualSpeed)>.08);
-    const gait=Math.sin(time*16)*(walking?.16:0);
-    this.pelvis.rotation.z=walking?Math.sin(time*10)*.018:0;
+    // Attack feet use their own action timeline, never the global walking sine.
+    const walking=f.state!=='attack'&&(Math.abs(f.velocity)>.08||Math.abs(visualSpeed)>.08);
+    const gait=Math.sin(time*9)*(walking?.10:0);
+    this.pelvis.rotation.z=walking?Math.sin(time*9)*.008:0;
     for(let i=0;i<2;i++){
       const leg=this.legs[i],x=i===0?-.14:.14,z=(i===0?-.2:.23)+(i===0?-gait:gait)+(i===1?this.pose.frontOffset:this.pose.backOffset);
       const lift=i===1?this.pose.frontLift:this.pose.backLift;
       leg.foot.position.set(x,-.999+Math.max(0,(i===0?-gait:gait))*.14+lift,z+.08);leg.foot.rotation.x=i===0?-this.pose.backLift*4:this.pose.frontLift;
       this.trousers[i].rotation.x=-Math.atan2(z,1.02);
+      this.trousers[i].rotation.z=0;
       // The legs now live under `body`, so these anchors are body-local.
       // Adding sink/lunge a second time made the feet slide away whenever the
       // torso transitioned through the ceremony or an attack.
@@ -426,26 +458,46 @@ class Fighter {
     }
     // Plant alternating feet against the floor during the lateral finish.
     // Anchors are world-space, so leaning/twisting cannot drag a planted foot.
-    if(following){
+    if(f.state==='attack'){
       this.root.updateMatrixWorld(true);
-      const phase=Math.floor((f.elapsed-wind)/.09);
+      const step=followStep(f.elapsed,wind),phase=step.phase;
       if(!this.plantedFeet||this.plantPhase>phase){
         this.plantedFeet=this.legs.map(leg=>leg.foot.getWorldPosition(V(0,0,0)));
+      }else if(this.plantPhase!==phase&&this.lastFootTargets){
+        // Preserve the actual last rendered contact, not the reset local pose.
+        this.plantedFeet=this.lastFootTargets.map(p=>p.clone().setY(.05));
       }
       this.plantPhase=phase;
+      this.lastFootTargets=[];
       for(let i=0;i<2;i++){
-        const leg=this.legs[i],swing=i===phase%2;
+        const leg=this.legs[i],swing=following&&i===step.swing;
         const target=leg.foot.getWorldPosition(V(0,0,0));
-        if(swing){
-          target.y=.05+Math.sin(((f.elapsed-wind)% .09)/.09*Math.PI)*.07;
-          this.plantedFeet[i].copy(target);
+        if(!following){
+          // During the entry, the rear foot drives against the floor; the
+          // leading foot lifts once, then lands at the blade contact key.
+          const retreat=f.zone==='hikiMen'||f.zone==='hikiDo';
+          const moving=i===(retreat?0:1);
+          const p=clamp((f.elapsed-wind+.14)/.14,0,1);
+          target.y=.05+(moving?Math.sin(p*Math.PI)*(f.zone==='men'?.10:.045):0);
+        }else if(swing){
+          // Slide from the last grounded position rather than teleporting
+          // the moving foot to the torso every frame. Keep clearance low.
+          target.lerpVectors(this.plantedFeet[i],target.clone(),step.blend);
+          target.y=.05+step.lift;
         }else target.copy(this.plantedFeet[i]).setY(.05);
-        const ankle=this.pelvis.worldToLocal(target),hip=V(i===0?-.14:.14,0,0);
+        const hip=V(i===0?-.14:.14,0,0);
+        const ankle=limitFootReach(this.pelvis.worldToLocal(target.clone()),hip.x);
+        // Store the corrected reachable position, not an obsolete floor anchor.
+        this.lastFootTargets.push(this.pelvis.localToWorld(ankle.clone()));
         const knee=hip.clone().lerp(ankle,.5);knee.z+=.06;
         leg.foot.position.copy(ankle);leg.foot.rotation.x=0;
         between(leg.upper,hip,knee);between(leg.lower,knee,ankle);
+        // Hakama is articulated separately: follow the corrected leg rather
+        // than the discarded pre-IK pose, which exposed floating leg rods.
+        this.trousers[i].rotation.x=-Math.atan2(ankle.z,Math.abs(ankle.y));
+        this.trousers[i].rotation.z=Math.atan2(ankle.x-hip.x,Math.abs(ankle.y));
       }
-    }else{this.plantedFeet=null;this.plantPhase=-1;}
+    }else{this.plantedFeet=null;this.lastFootTargets=null;this.plantPhase=-1;}
     const direction=this.pose.tip.clone().sub(this.pose.hand).normalize();
     this.shinai.position.copy(this.pose.hand);this.shinai.quaternion.setFromUnitVectors(V(0,1,0),direction);
     const hands=[this.pose.hand.clone(),this.pose.hand.clone().addScaledVector(direction,.19)];

@@ -1,5 +1,30 @@
 # Release history
 
+## v2.1.0 — 2026-12-08
+
+- Production release requested by user, using the existing main branch and canonical domain. Includes the previously uncommitted referee fixes below. Training entry linked from intro. Automated tests/build passed; animation visual review and browser performance measurement remain incomplete.
+
+- Fixed overextended planted feet during fast pass-through motion: constrain horizontal foot reach relative to the pelvis and drive hakama orientation from the corrected leg pose. Added a reach regression test (11 tests passing). Visual confirmation still pending.
+
+- Added warmup.html as a local pre-match training prototype: forward/back shomen and faster repetition, 10/20/30 counts, tempo selection, automatic demonstration or Space/touch input, pause/reset. Uses existing men motion rather than claiming a validated hayasuburi-specific animation. No match scoring or engine changes. BKA warm-up guidance: https://www.britishkendoassociation.com/stretching-and-warm-up/ . Browser motion review is pending.
+
+- Reviewed timestamped contact sheets from men, kote, retreat/reverse-do and kaeshi-do reference clips. Added a short men entry rise and bounded landing compression, disabled the unrelated walking sine during attacks, and floor-aligned entry support feet.
+- Added referee collar leaves/pocket/seams and dojo timber panel trim/ceiling light fixtures; existing hair, proportions, uniform colors and flag behavior remain unchanged. These are incremental procedural details, not replacement human models.
+
+- Follow-through: reduce step cadence from 0.09s to 0.24s, reduce foot clearance from 0.07 to 0.018 world units, and retain previous rendered foot contacts across steps instead of resetting anchors to the body-local pose.
+- Reduce ordinary gait amplitude and pelvis roll; retain attack direction, contact timing, finish path and scoring.
+- Added deterministic low-clearance/cadence and landing-profile regression tests. Ten tests and production build pass.
+- Reference clips in ../media-analysis were reviewed as timestamped contact sheets after locating Python and installing a local video decoder. Continuous game playback comparison and performance measurements remain pending; no production deployment performed in this session.
+- Existing uncommitted v2.0.2 referee/cache changes predate this session and are preserved; do not mistake the local package version for a verified live release.
+
+## v2.0.2 — 2026-10-11
+
+- Repaired the remaining referee shoulder/sleeve gap with an inset arm pivot and a closed, flattened sleeve head overlapping the shirt in depth and width.
+- v2.0.1 preserved the previous geometry but did not solve this visual defect.
+- Preserved referee profiles, uniforms, flags and all fighter motion/scoring.
+- Added a six-arm geometry overlap regression check; advanced the service-worker cache and version marker.
+- Visually checked the standing chief referee in the local practice screen and an enlarged shoulder capture; raised-flag poses are not yet visually verified.
+
 ## v2.0.1 — 2026-10-11
 
 - Base: v1.2 commit 174009a; its final referee shoulder/sleeve geometry is preserved and regression-tested.

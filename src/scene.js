@@ -378,7 +378,7 @@ class Fighter {
     // Each finish has its own lane: a big men clears furthest, kote stays
     // compact, and waist cuts arc around the opponent rather than through it.
     const passWidth=f.zone==='men'?.92:f.zone==='smallMen'?.74:f.zone==='kote'?.58:['do','gyakuDo'].includes(f.zone)?.76:f.zone==='hikiDo'?.52:.66;
-    const passTarget=(player?-1:1)*passWidth*passProgress;
+    const passTarget=f.training?0:(player?-1:1)*passWidth*passProgress;
     this.passOffset=mix(this.passOffset??0,passTarget,1-Math.exp(-dt*(f.state==='attack'?22:7)));
     this.root.position.z=this.passOffset;
     const finishActive=f.state==='attack'&&isPassingCut(f.zone)&&f.contactX!=null&&f.elapsed>=wind;
@@ -400,6 +400,11 @@ class Fighter {
     const breath=Math.sin(time*2.7+(player?0:2))*.007;
     if(f.state==='attack'){
       ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter));
+      if(f.training){
+        // Suburi is upright forward/back footwork, not a match flying entry.
+        lean=.018;lunge=0;twist=0;sink=0;frontLift=0;backLift=0;
+        frontOffset=0;backOffset=0;
+      }
     }else if(f.state==='entry'){
       // 죽도를 든 채 입장하는 자세. 3보 뒤 짧은 인사로 이어진다.
       hand.set(0,.88,.16);tip.set(0,.56,-.37);lean=.01;
@@ -433,7 +438,7 @@ class Fighter {
     const blend=1-Math.exp(-dt*(f.state==='attack'?40:16));
     this.pose.hand.lerp(hand,blend);this.pose.tip.lerp(tip,blend);this.pose.lean=mix(this.pose.lean,lean,blend);this.pose.lunge=mix(this.pose.lunge,lunge,blend);
     for(const [name,value] of Object.entries({twist,sink,frontLift,backLift,frontOffset,backOffset}))this.pose[name]=mix(this.pose[name],value,blend);
-    this.body.position.y=breath+this.pose.sink+(f.state==='attack'?attackWeight(f.elapsed,wind,f.zone):0);this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;
+    this.body.position.y=breath+this.pose.sink+(f.state==='attack'&&!f.training?attackWeight(f.elapsed,wind,f.zone):0);this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;
     this.head.rotation.y=Math.sin(time*.8)*.012-this.pose.twist*.65;this.head.rotation.x=-this.pose.lean*.6;this.ribbon.rotation.x=Math.sin(time*4)*.12+this.pose.lean*2;
     // Follow-through is locomotion too: do not freeze both feet while the
     // attack state still carries the torso into the passing lane.
@@ -444,6 +449,8 @@ class Fighter {
     const walking=f.state!=='attack'&&(Math.abs(f.velocity)>.08||Math.abs(visualSpeed)>.08);
     const gait=Math.sin(time*9)*(walking?.10:0);
     this.pelvis.rotation.z=walking?Math.sin(time*9)*.008:0;
+    // Torso lean must not pitch the entire lower body like a rigid plank.
+    this.pelvis.rotation.x=-this.pose.lean;
     for(let i=0;i<2;i++){
       const leg=this.legs[i],x=i===0?-.14:.14,z=(i===0?-.2:.23)+(i===0?-gait:gait)+(i===1?this.pose.frontOffset:this.pose.backOffset);
       const lift=i===1?this.pose.frontLift:this.pose.backLift;
@@ -472,7 +479,9 @@ class Fighter {
       for(let i=0;i<2;i++){
         const leg=this.legs[i],swing=following&&i===step.swing;
         const target=leg.foot.getWorldPosition(V(0,0,0));
-        if(!following){
+        if(f.training){
+          target.y=.05;
+        }else if(!following){
           // During the entry, the rear foot drives against the floor; the
           // leading foot lifts once, then lands at the blade contact key.
           const retreat=f.zone==='hikiMen'||f.zone==='hikiDo';
@@ -494,8 +503,8 @@ class Fighter {
         between(leg.upper,hip,knee);between(leg.lower,knee,ankle);
         // Hakama is articulated separately: follow the corrected leg rather
         // than the discarded pre-IK pose, which exposed floating leg rods.
-        this.trousers[i].rotation.x=-Math.atan2(ankle.z,Math.abs(ankle.y));
-        this.trousers[i].rotation.z=Math.atan2(ankle.x-hip.x,Math.abs(ankle.y));
+        this.trousers[i].rotation.x=clamp(-Math.atan2(ankle.z,Math.abs(ankle.y)),-.20,.20);
+        this.trousers[i].rotation.z=clamp(Math.atan2(ankle.x-hip.x,Math.abs(ankle.y)),-.12,.12);
       }
     }else{this.plantedFeet=null;this.lastFootTargets=null;this.plantPhase=-1;}
     const direction=this.pose.tip.clone().sub(this.pose.hand).normalize();

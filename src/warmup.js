@@ -5,6 +5,7 @@ const dojo=new Dojo($('scene')),match=new Match();match.reset({practice:true});
 dojo.ai.root.visible=false;
 for(const flags of dojo.referees)flags.red.parent.visible=false;
 match.player.x=-.3;match.ai.x=.3;match.player.state='idle';match.ai.state='idle';
+match.player.training=true;
 let running=false,count=0,phase=null,rest=0,last=0,credited=false;
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function ui(){
@@ -44,7 +45,6 @@ function frame(now){
   const forward=smooth(p/.35),back=smooth((p-.58)/.42);
   match.player.x=-.3+(fast?.32:.45)*(forward-back);
   match.player.velocity=0;match.player.contactX=null;
-  dojo.beforeRender=()=>{dojo.player.root.position.z=0;};
   dojo.render(match,running?dt:0,true);
   requestAnimationFrame(frame);
 }

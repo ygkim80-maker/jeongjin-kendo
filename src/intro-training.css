@@ -1,0 +1,33 @@
+/* Keep both training entries in the same button row at every screen size. */
+.intro .intro-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  width:min(100%,402px);
+}
+.intro .intro-actions #start{grid-column:1 / -1;min-height:60px}
+.intro .intro-actions #practice,
+.intro .intro-actions .training-entry{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  min-width:0;
+  min-height:56px;
+  margin:0;
+  padding:14px 10px;
+  border:1px solid #8c99856b;
+  background:#102321b0;
+  color:#dedfc9;
+  font:inherit;
+  font-size:14px;
+  text-decoration:none;
+  text-align:center;
+  white-space:nowrap;
+  transition:background .18s,border-color .18s;
+}
+.intro .intro-actions #practice:hover,
+.intro .intro-actions .training-entry:hover{
+  background:#30423ae6;
+  border-color:#d3cfaa;
+}

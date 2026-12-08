@@ -1,22 +1,23 @@
 import './style.css';
+import './intro-training.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
 import {Dojo} from './scene.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='20261208-v2.1.0')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','20261208-v2.1.0');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='20261208-v2.1.1')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','20261208-v2.1.1');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=20261208-v2.1.0',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=20261208-v2.1.1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.0';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.1';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
-warmupLink.href='./warmup.html';warmupLink.textContent='시합 전 수련 ↗';
-warmupLink.style.cssText='display:inline-block;padding:10px 0;color:#ded9ba';
-document.querySelector('.intro-note').before(warmupLink);
+warmupLink.href='./warmup.html';warmupLink.textContent='시합 전 수련';
+warmupLink.className='secondary training-entry';
+document.querySelector('.intro-actions').append(warmupLink);
 const $=id=>document.getElementById(id);
 const match=new Match();
 const teamSlots=['선봉','2위','중견','부장','주장'];

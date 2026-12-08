@@ -1,5 +1,12 @@
 # Release history
 
+## v2.1.1 — 2026-12-08
+
+- Replace the standalone underlined training link with an equal-sized rectangular button beside free practice. Keep the main start button on its own full-width row.
+- Separate upright suburi from the match lunge and eliminate the post-render lateral root override. Counter-rotate pelvis against torso pitch and cap hakama angles to prevent plank-like lower-body lean.
+- Local browser smoke: ten training repetitions completed, restart worked, men/kote inputs executed, no captured console errors. Not a full contact-range/all-technique visual certification.
+- v2 maintenance baseline before v3; existing engine and blade direction definitions unchanged.
+
 ## v2.1.0 — 2026-12-08
 
 - Production release requested by user, using the existing main branch and canonical domain. Includes the previously uncommitted referee fixes below. Training entry linked from intro. Automated tests/build passed; animation visual review and browser performance measurement remain incomplete.

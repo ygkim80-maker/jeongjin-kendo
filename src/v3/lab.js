@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createAuthoredKendoka} from './authored-kendoka.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const canvas=document.getElementById('scene'),renderer=new T.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
 const scene=new T.Scene();scene.background=new T.Color('#28343c');
@@ -7,9 +7,17 @@ scene.add(new T.HemisphereLight('#e7efff','#3b3026',2));
 const sun=new T.DirectionalLight('#ffe4c1',3);sun.position.set(-3,5,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const rim=new T.DirectionalLight('#9dc9df',2);rim.position.set(3,3,-3);scene.add(rim);
 const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:'#605747',roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.045;floor.receiveShadow=true;scene.add(floor);
-const character=createAuthoredKendoka();scene.add(character.root);
-const camera=new T.PerspectiveCamera(35,1,.05,30);let side=false,playing=false,clock=0,last=0;
+const camera=new T.PerspectiveCamera(35,1,.05,30);let side=false,playing=false,last=0,character=null;
+new GLTFLoader().load('/models/candidates/mint-kendo-static.glb',gltf=>{
+  const model=gltf.scene,bounds=new T.Box3().setFromObject(model);
+  model.scale.setScalar(1.8/bounds.getSize(new T.Vector3()).y);
+  const scaled=new T.Box3().setFromObject(model),center=scaled.getCenter(new T.Vector3());
+  model.position.set(-center.x,-scaled.min.y,-center.z);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  character=new T.Group();character.add(model);scene.add(character);
+  document.getElementById('status').textContent='외형 후보 · 정적 3D 자산 / 골격·동작 미구현';
+},undefined,()=>{document.getElementById('status').textContent='모델 로드 실패';});
 document.getElementById('side').onclick=()=>{side=!side;};
-document.getElementById('play').onclick=()=>{playing=!playing;clock=0;document.getElementById('play').textContent=playing?'정지':'머리 동작 반복';};
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'회전 정지':'외형 회전 보기';};
 new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}).observe(canvas.parentElement);
-function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;if(playing)clock+=dt;character.pose((clock%1.8)/1.8,playing?'men':'idle');camera.position.set(side?3.5:1.3,1.65,side?.5:3.8);camera.lookAt(0,1,0);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;if(playing&&character)character.rotation.y+=dt*.4;camera.position.set(side?3.5:1.3,1.65,side?.5:3.8);camera.lookAt(0,.95,0);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);

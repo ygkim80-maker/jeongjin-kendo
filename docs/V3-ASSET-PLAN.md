@@ -1,5 +1,16 @@
 # First character asset — 2026-12-08
 
+## Revised external free candidate
+
+The authored primitive-looking character was rejected by the user as a downgrade.
+It is retained only as an internal rig experiment, not the visible V3 candidate.
+Found and downloaded Mint's CC0 kendo GLB; provenance is stored alongside it.
+The lab now displays this static asset with explicitly labeled inspection rotation.
+Verified in-browser; the user found its appearance substantially better, while
+noting the crude shinai. No approval of animated deformation or final integration
+has been given. Next: validate riggability, separate/replace shinai and correct men
+grille; no pretending that rotating a static mesh is character animation.
+
 ## Free-only decision and implementation
 
 User declined paid credits. Do not generate paid assets or connect payment.

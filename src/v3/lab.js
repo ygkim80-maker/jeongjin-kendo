@@ -1,0 +1,15 @@
+import * as T from 'three';
+import {createAuthoredKendoka} from './authored-kendoka.js';
+const canvas=document.getElementById('scene'),renderer=new T.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
+const scene=new T.Scene();scene.background=new T.Color('#28343c');
+scene.add(new T.HemisphereLight('#e7efff','#3b3026',2));
+const sun=new T.DirectionalLight('#ffe4c1',3);sun.position.set(-3,5,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const rim=new T.DirectionalLight('#9dc9df',2);rim.position.set(3,3,-3);scene.add(rim);
+const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:'#605747',roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.045;floor.receiveShadow=true;scene.add(floor);
+const character=createAuthoredKendoka();scene.add(character.root);
+const camera=new T.PerspectiveCamera(35,1,.05,30);let side=false,playing=false,clock=0,last=0;
+document.getElementById('side').onclick=()=>{side=!side;};
+document.getElementById('play').onclick=()=>{playing=!playing;clock=0;document.getElementById('play').textContent=playing?'정지':'머리 동작 반복';};
+new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}).observe(canvas.parentElement);
+function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;if(playing)clock+=dt;character.pose((clock%1.8)/1.8,playing?'men':'idle');camera.position.set(side?3.5:1.3,1.65,side?.5:3.8);camera.lookAt(0,1,0);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);

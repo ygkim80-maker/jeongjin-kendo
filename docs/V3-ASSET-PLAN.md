@@ -1,5 +1,18 @@
 # First character asset — 2026-12-08
 
+## Free-only decision and implementation
+
+User declined paid credits. Do not generate paid assets or connect payment.
+Blender executable not found in PATH or its usual Program Files location.
+Implemented an authored Three.js SkinnedMesh prototype with 19 bones, weighted
+clothing, hand-attached shinai and two-bone arm targeting. Local v3-lab.html
+shows idle/overhead movement and front/side views. Tested normalized weights,
+finite deformation, stationary feet and 0.17m two-hand grip spacing.
+Browser renders and movement button checked, no captured console errors.
+Not final artwork, not yet a correct complete men strike or walking cycle.
+No new rig is installed into the production game. Next work: topology/armor
+quality, a complete timed strike, lower-body IK and all-state renderer adapter.
+
 Connected Higgsfield catalog inspected: tripo_3d (text-to-3D),
 tripo_h3_1_image_to_3d, tripo_h3_1_multiview_to_3d.
 No existing GLB/FBX/Blender character assets found in this repository.

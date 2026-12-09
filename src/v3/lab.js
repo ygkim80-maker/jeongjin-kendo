@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {rigCandidateTorso} from './candidate-rig.js';
 const canvas=document.getElementById('scene'),renderer=new T.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;
 const scene=new T.Scene();scene.background=new T.Color('#28343c');
@@ -7,7 +8,7 @@ scene.add(new T.HemisphereLight('#e7efff','#3b3026',2));
 const sun=new T.DirectionalLight('#ffe4c1',3);sun.position.set(-3,5,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const rim=new T.DirectionalLight('#9dc9df',2);rim.position.set(3,3,-3);scene.add(rim);
 const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:'#605747',roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.045;floor.receiveShadow=true;scene.add(floor);
-const camera=new T.PerspectiveCamera(35,1,.05,30);let side=false,playing=false,last=0,character=null;
+const camera=new T.PerspectiveCamera(35,1,.05,30);let side=false,playing=false,last=0,character=null,rig=null,rigging=false,clock=0;
 new GLTFLoader().load('/models/candidates/mint-kendo-static.glb',gltf=>{
   const model=gltf.scene,bounds=new T.Box3().setFromObject(model);
   model.scale.setScalar(1.8/bounds.getSize(new T.Vector3()).y);
@@ -15,9 +16,13 @@ new GLTFLoader().load('/models/candidates/mint-kendo-static.glb',gltf=>{
   model.position.set(-center.x,-scaled.min.y,-center.z);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   character=new T.Group();character.add(model);scene.add(character);
-  document.getElementById('status').textContent='외형 후보 · 정적 3D 자산 / 골격·동작 미구현';
+  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  if(meshes.length===1)rig=rigCandidateTorso(meshes[0]);
+  document.getElementById('status').textContent='외형 후보 로드 완료 · 상체 3관절 변형 시험 / 팔·공격 모션 미구현';
 },undefined,()=>{document.getElementById('status').textContent='모델 로드 실패';});
 document.getElementById('side').onclick=()=>{side=!side;};
+document.getElementById('rig').onclick=()=>{rigging=!rigging;document.getElementById('rig').textContent=rigging?'원본 자세로':'상체 변형 시험';};
 document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'회전 정지':'외형 회전 보기';};
 new ResizeObserver(()=>{const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}).observe(canvas.parentElement);
-function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;if(playing&&character)character.rotation.y+=dt*.4;camera.position.set(side?3.5:1.3,1.65,side?.5:3.8);camera.lookAt(0,.95,0);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let checkTime=0;
+function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;clock+=dt;if(playing&&character)character.rotation.y+=dt*.4;if(rig){rig.pose(clock,rigging);checkTime+=dt;if(checkTime>.5){checkTime=0;const d=rig.diagnostics();document.getElementById('check').textContent=`하체 위치 오차 ${d.maxLowerDisplacement.toFixed(6)} · 좌표 정상 ${d.finite?'예':'아니오'} · 3관절 상체 시험`;}}camera.position.set(side?3.5:1.3,1.65,side?.5:3.8);camera.lookAt(0,.95,0);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);

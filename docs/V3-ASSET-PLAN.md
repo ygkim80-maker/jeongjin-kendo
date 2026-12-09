@@ -1,5 +1,13 @@
 # First character asset — 2026-12-08
 
+## Day 2 — 2026-12-09
+
+- Topology inspection after positional welding found one connected component: 16,236 vertices, including body and weapon. Therefore independent arm/weapon motion cannot be assumed from separate object names.
+- Added a reversible three-bone torso skinning trial on a cloned geometry, with original material/UVs retained and lower-body weights fixed to the pelvis. Original GLB unchanged.
+- Added actual-asset tests for unchanged rest geometry, finite deformation and stationary lower-body vertices; total 15 tests and build pass.
+- Local browser: torso trial button works, reported lower displacement 0.000000, no captured error logs; inspected rendered pose. This verifies only small torso deformation, NOT arms, legs, weapons or attack animation.
+- Next prerequisite for full attacks: separate/retopologize the fused arms/hands/weapon or obtain a genuinely riggable equivalent without losing the selected external appearance. No paid service or v2 production changes.
+
 ## Revised external free candidate
 
 The authored primitive-looking character was rejected by the user as a downgrade.

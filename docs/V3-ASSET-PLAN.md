@@ -2,6 +2,14 @@
 
 ## Day 2 — 2026-12-09
 
+### Arm and weapon batch
+
+- Added mirrored shoulder/forearm/hand bones (9 total), smooth conservative arm influences, and a small-range cyclic arm trial. Raw original geometry/UVs remain unchanged at rest.
+- Added an asset-specific fitted shaft mask and reversible indexed-triangle removal, keeping hands and lower body. Replacement shaft has bamboo divisions, longitudinal seams and tip leather, parented to the right hand socket.
+- Browser tested arm+shaft together. Found residual original shaft geometry and widened the asset-specific mask within safety tests; visually inspected again. No console errors captured.
+- Added an edge-stretch diagnostic. Initial sharp influences produced ~4.5x worst edge stretch; smooth transitions reduced it. The accepted trial is deliberately bounded to small rotations with sampled maximum stretch below 1.5x. This is an engineering guardrail, NOT a claim of natural full attacks.
+- Full overhead strikes remain unaccepted because this fused static asset lacks independently authored arm/weapon topology. Never promote this as a finished combat renderer. V2 input/engine and production unchanged.
+
 - Topology inspection after positional welding found one connected component: 16,236 vertices, including body and weapon. Therefore independent arm/weapon motion cannot be assumed from separate object names.
 - Added a reversible three-bone torso skinning trial on a cloned geometry, with original material/UVs retained and lower-body weights fixed to the pelvis. Original GLB unchanged.
 - Added actual-asset tests for unchanged rest geometry, finite deformation and stationary lower-body vertices; total 15 tests and build pass.

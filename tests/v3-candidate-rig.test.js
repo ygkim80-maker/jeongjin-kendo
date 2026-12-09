@@ -27,5 +27,6 @@ test('actual candidate rest shape is unchanged and lower-body vertices remain fi
     assert.ok(d.finite);assert.ok(d.maxLowerDisplacement<1e-6);
     assert.ok(d.maxStretch<1.5,`unsafe edge stretch ${d.maxStretch}`);
   }
+  for(let t=0;t<2.6;t+=.13){rig.pose(t,false,false,t);const d=rig.diagnostics(true);assert.ok(d.finite);assert.ok(d.maxStretch<1.5,`sequence ${t}: ${d.maxStretch} ${JSON.stringify(d.worstEdge)}`);}
   rig.pose(0,false);assert.equal(source.visible,false);
 });

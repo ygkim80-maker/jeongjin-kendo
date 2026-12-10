@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "build": "20261210-remodel",
+  "branch": "codex/v3-character-animation",
+  "game": "/",
+  "motionReview": "/v3-lab.html",
+  "training": "/warmup.html"
+}

@@ -1,4 +1,4 @@
-# V3: graphics replacement, not a new reduced game
+# 정진 v2.0: graphics replacement, not a new reduced game
 
 Baseline: v2.1.1 / 4ccb3b43c6d6a4a068e89acf03b6ee90f0964b45.
 Production stays on main. Development branch: codex/v3-character-animation.
@@ -31,9 +31,12 @@ First acceptance sample: one complete kendoka, chudan -> men -> contact -> landi
 Then every existing action/state, both teams, referee signals and mobile controls.
 Measure load size, frame time and mobile behavior before replacing production.
 
-## Current status
+## Current status — 2026-12-10
 
-- V2 maintenance release deployed and tagged.
-- V3 asset validation/clip adapter started; no replacement character asset yet.
-- No claim of photo-real or top-tier graphics until an actual animated asset passes review.
-- No production promotion of V3 without user approval of moving samples.
+- Public naming is Jeongjin v2.0. The existing branch/project names containing v3 stay unchanged by user request.
+- The inspected free candidate is now retargeted to the full existing game through a 19-bone cage, with a continuous pleated hakama and independent low-clearance foot placement.
+- All existing attacks, counter, guards, stance, entry and bow use the existing renderer's action targets. This is runtime retargeting, not an asset containing authored animation clips.
+- Referees and tournament arena are replaced on the development branch; scoring/input sources remain byte-preserved against historical tag v2.1.1.
+- The user explicitly requested completing the game integration and deploying this separate project without asking at every stage.
+- Production target: `10004/jeongjin-kendo-v3`, branch `codex/v3-character-animation`. Existing `jeongjin-kendo` main is not merged or promoted.
+- No claim of photo-real or key-art-equivalent quality. Mobile hardware performance is not certified by desktop frame measurements.

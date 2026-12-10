@@ -1,0 +1,9 @@
+/* Visual-only treatment; scoreboard values, menus and touch targets are unchanged. */
+.remodel-game .scoreboard{background:linear-gradient(100deg,#112332f5,#182a37ed);border-top:1px solid #b9c6c333;border-bottom:1px solid #c7b88b66;box-shadow:0 8px 24px #08121933}
+.remodel-game .clock strong{color:#ebd5a4}
+.remodel-game .competitor strong{font-weight:650;letter-spacing:.04em}
+.remodel-game .controls{background:#142431;border-top:1px solid #aebbbb33}
+.remodel-game .controller-pad button{background:linear-gradient(#2b4150,#1c303f)!important;border-color:#647c87!important;border-radius:5px}
+.remodel-game .controller-pad button:active{background:#536b75!important}
+.remodel-game .controller-pad .seme-button{background:#514936!important;border-color:#a39465!important}
+.remodel-game .seme-meter{background:#172733d9;backdrop-filter:blur(8px);border:1px solid #d5d6be20;border-radius:4px}

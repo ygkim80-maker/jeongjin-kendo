@@ -2,6 +2,9 @@ import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attackMotion} from './motion.js';
+import {installGameCharacters} from './v3/game-characters.js';
+import {buildHumanReferees} from './v3/referees.js';
+import {buildCompetitionArena} from './v3/arena.js';
 import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -102,6 +105,7 @@ function tareNameTexture(name){
 }
 export class Dojo {
   constructor(canvas){
+    import('./v3/game-polish.css');
     this.canvas=canvas;this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
     // Sharper desktop output while retaining a conservative pixel budget on
     // phones: this is visual fidelity, not a change to simulation timing.
@@ -112,9 +116,17 @@ export class Dojo {
     this.highlightState=null;this.scene.add(new T.HemisphereLight('#dce7df','#54402b',2.1));
     const sun=new T.DirectionalLight('#ffe2ae',4.1);sun.position.set(-5,9,-5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:25});sun.shadow.normalBias=.025;sun.shadow.bias=-.0003;sun.shadow.radius=3;this.scene.add(sun);
     const fill=new T.DirectionalLight('#badde9',1.0);fill.position.set(4,4,7);this.scene.add(fill);
-    this.buildDojo();batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.buildReferees();
+    buildCompetitionArena(this.scene,this.renderer,woodTexture);batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.referees=buildHumanReferees(this.scene);
+    document.body.classList.add('remodel-game');
     this.effects=[];this.pendingImpacts=[];this.makeDust();
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();
+    this.characterStatus='loading';
+    this.charactersReady=installGameCharacters(this).then(adapter=>{this.characters=adapter;this.characterStatus='ready';return adapter;}).catch(error=>{
+      this.characterStatus='error';console.error('개편 선수 모델 로드 실패',error);
+      const alert=document.getElementById('error');if(alert){alert.classList.remove('hidden');alert.textContent='개편 선수 모델을 불러오지 못했습니다. 새로고침해 주세요. '+error.message;}
+      throw error;
+    });
+    this.charactersReady.catch(()=>{});
   }
   resize(){const r=this.canvas.getBoundingClientRect();this.width=r.width;this.height=r.height;this.renderer.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
   buildDojo(){
@@ -292,6 +304,7 @@ export class Dojo {
     this.camera.lookAt(target);if(active)this.dust.rotation.y+=dt*.008;
     for(let i=this.effects.length-1;i>=0;i--){const e=this.effects[i];e.life-=dt;e.mesh.position.addScaledVector(e.v,dt);e.v.y-=dt*3;e.mesh.material.opacity=Math.max(0,e.life/.35);if(e.life<=0){this.scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();this.effects.splice(i,1);}}
     this.beforeRender?.(); // Optional isolated prototype pose adjustment.
+    this.characters?.update(dt);
     this.renderer.render(this.scene,this.camera);
   }
 }
@@ -370,6 +383,7 @@ class Fighter {
     old?.dispose();
   }
   update(f,time,dt,player,level,pointWait,stance){
+    this.frameState=f;this.frameWind=strikeWind(f.zone,player,level);
     this.root.position.x=f.x;this.root.rotation.y=player?Math.PI/2:-Math.PI/2;
     const wind=strikeWind(f.zone,player,level);
     // Every committed cut exits on a lane beside the opponent instead of

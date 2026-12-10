@@ -1,5 +1,16 @@
 # Release history
 
+## 정진 v2.0.0 개편 — 2026-12-10
+
+- Public version naming follows the user's v1 baseline / v2 major remodel convention. Existing historical v2.1.x tags are retained; use release tag `jeongjin-v2.0.0` for this remodel.
+- Connect the detailed free kendoka candidate to the full existing game's action targets, including all eight attacks, kaeshi-do, guards, stances, seme, clinch, entry, bow and training. Preserve engine, input, roster and training logic against historical v2.1.1.
+- Replace trouser-like lower geometry with one continuous pleated hakama, enlarge the men and thicken the do silhouette. Retain bare-foot coloring. Use a 19-bone cage and independently grounded, bounded low-clearance feet; preserve exact local joint matrices under parent scaling.
+- Replace the referee silhouettes with tailored slim sleeves, shaped faces/hair, grey trousers, black socks, white shirts and red ties. Preserve three referees and independent red/white flag pivots.
+- Replace the old dojo with a tournament court, bleachers, officials' desk and ceiling lighting. Remove arena brand slogans; use the requested 2027 world-championship national-team-trials setting.
+- Provide a full action review at `/v3-lab.html`; root `/` remains the complete game. The key art remains the visual target, not a claim that the real-time scene matches its quality.
+- Validation: 20 automated tests and production build; browser checks of action selection/poses, 5-member team start, pause, and automatic training 10/10 completion. Desktop review displayed approximately 16.7ms average frame interval; mobile hardware remains unverified.
+- Deploy only the separate `jeongjin-kendo-v3` project from `codex/v3-character-animation`. Existing main production stays separate.
+
 ## v2.1.1 — 2026-12-08
 
 - Replace the standalone underlined training link with an equal-sized rectangular button beside free practice. Keep the main start button on its own full-width row.

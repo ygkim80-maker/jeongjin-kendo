@@ -1,0 +1,33 @@
+import {Dojo} from '../scene.js';
+import {Match,strikeWind,TIMING} from '../engine.js';
+const $=id=>document.getElementById(id),dojo=new Dojo($('scene')),match=new Match(()=>.99);
+let playing=true,slow=false,time=0,last=0,view=0,referee=false,frames=0,samples=0,milliseconds=0;
+const attacks=new Set(['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki','kaeshiDo']);
+const zone=()=>$('action').value==='kaeshiDo'?'do':$('action').value;
+const wind=()=>strikeWind(zone(),true,3),duration=()=>wind()+TIMING.recovery;
+function reset(){time=0;dojo.player.plantedFeet=null;dojo.player.lastFootTargets=null;dojo.player.plantPhase=-1;}
+$('action').onchange=reset;
+$('toggle').onclick=()=>{playing=!playing;$('toggle').textContent=playing?'일시정지':'재생';};
+$('slow').onclick=()=>{slow=!slow;$('slow').textContent=slow?'속도 0.25×':'속도 1×';};
+function seek(t){playing=false;time=t;$('toggle').textContent='재생';dojo.player.plantedFeet=null;dojo.player.plantPhase=-1;}
+$('time').oninput=()=>seek(Number($('time').value)*duration());
+$('chamber').onclick=()=>seek(Math.max(.01,wind()-.112));
+$('contact').onclick=()=>seek(wind());
+$('side').onclick=()=>{view=(view+1)%3;referee=false;};
+$('referee').onclick=()=>{referee=!referee;};
+dojo.beforeRender=()=>{
+  if(referee){dojo.camera.position.set(1.1,2.1,.65);dojo.camera.lookAt(0,1.2,3.15);}
+  else{const poses=[[0,2.8,7.4],[5.8,2.8,1.8],[-5.8,2.8,1.8]];dojo.camera.position.set(...poses[view]);dojo.camera.lookAt(0,1.25,0);}
+};
+dojo.charactersReady.then(()=>{$('status').textContent='게임 모델 연결 완료 · 전체 기술/심판/경기장 검토';}).catch(e=>{$('status').textContent=`모델 오류: ${e.message}`;});
+function frame(now){
+  const dt=Math.min(.04,(now-last)/1000||0);if(last&&now-last<200){milliseconds+=now-last;samples++;}last=now;
+  if(playing)time=(time+dt*(slow?.25:1))%(duration()+.65);
+  const selected=$('action').value,attack=attacks.has(selected),elapsed=Math.min(time,duration());
+  Object.assign(match.player,{x:-1.12,velocity:0,state:attack?'attack':selected==='menGuard'||selected==='guard'?'guard':selected==='jodan'?'idle':selected,zone:zone(),elapsed,counter:selected==='kaeshiDo',guardStyle:selected==='guard'?1:0,contactX:null});
+  Object.assign(match.ai,{x:1.12,velocity:0,state:'idle'});match.clock=time;match.level=3;match.stance=selected==='jodan'?'jodan':'chudan';match.pointWait=referee?1:0;
+  dojo.render(match,dt,true);
+  $('time').value=String(Math.min(1,time/duration()));$('phase').textContent=!attack?$('action').selectedOptions[0].textContent:elapsed<wind()-.11?'준비':elapsed<wind()?'타격 진입':elapsed<wind()+.075?'타격':'잔심·복귀';
+  if(++frames%45===0&&samples){$('status').textContent=`${dojo.characterStatus==='ready'?'게임 모델 연결 완료':'모델 로드 중'} · 평균 프레임 간격 ${(milliseconds/samples).toFixed(1)}ms · 8개 공격 + 받아허리 + 방어·자세`;milliseconds=samples=0;}
+  requestAnimationFrame(frame);
+}requestAnimationFrame(frame);

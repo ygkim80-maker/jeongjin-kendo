@@ -1,10 +1,16 @@
 # 정진 검도
 
-현재 개발 버전: **v2.1.1** (`package.json`: `2.1.1`). 변경 이력은 `CHANGELOG.md`에 누적합니다.
+현재 개편 버전: **정진 v2.0.0**. 기존 기능 전체를 유지하며 선수·심판·경기장을 바꾼 게임입니다. 변경 이력은 `CHANGELOG.md`와 `docs/ANIMATION-PROGRESS.md`에 기록합니다.
 
-v2 개선은 기존 게임의 `src/scene.js` 등 실제 실행 경로에 직접 반영합니다.
-배포는 전용 저장소 `ygkim80-maker/jeongjin-kendo`의 `main`과 기존 운영 주소를 사용합니다.
-`v2-demo.html`은 참고용 동작 장면이며 별도 운영 버전으로 관리하지 않습니다.
+| 구분 | 브랜치 / 프로젝트 | 주소 |
+| --- | --- | --- |
+| 기존 게임 | `main` / `jeongjin-kendo` | https://jeongjin-kendo.vercel.app/ |
+| 개편 게임 | `codex/v3-character-animation` / `jeongjin-kendo-v3` | https://jeongjin-kendo-v3.vercel.app/ |
+| 전체 동작 검토 | 같은 개편 빌드 | https://jeongjin-kendo-v3.vercel.app/v3-lab.html |
+
+브랜치·프로젝트의 v3라는 내부 이름은 사용자 요청으로 유지합니다. 공개 버전 명칭은 v2.0입니다. 과거 v2.0.1/v2.1.x 태그는 역사적 기록으로 남기며, 이번 태그는 `jeongjin-v2.0.0`으로 구분합니다. 기존 `main`에는 자동 병합하지 않습니다.
+
+게임은 `/`, 시합 전 수련은 `/warmup.html`입니다. `v3-lab.html`은 정지·저속으로 모든 기술을 살펴보는 화면이며 게임을 대체하지 않습니다.
 
 ## 버전 관리
 

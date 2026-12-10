@@ -21,9 +21,9 @@ export async function installTexturedOfficials(dojo){
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 officialPosition;').replace('#include <map_fragment>',`#include <map_fragment>
         vec3 p=officialPosition;
         float front=smoothstep(.05,.12,p.z);
-        float tie=(1.0-smoothstep(.022,.043,abs(p.x)))*smoothstep(.06,.10,p.y)*(1.0-smoothstep(.47,.52,p.y))*front;
+        float tie=(1.0-smoothstep(.032,.062,abs(p.x)))*smoothstep(.06,.10,p.y)*(1.0-smoothstep(.57,.62,p.y))*front;
         float blue=step(diffuseColor.r*1.12,diffuseColor.b);
-        float lanyard=blue*front*smoothstep(.05,.14,p.y)*(1.0-smoothstep(.48,.55,p.y));
+        float lanyard=blue*front*smoothstep(.05,.14,p.y)*(1.0-smoothstep(.57,.62,p.y));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.68),lanyard*.9);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.025,.043),tie);
         float hair=smoothstep(.78,.85,p.y)*(1.0-smoothstep(.055,.13,p.z));

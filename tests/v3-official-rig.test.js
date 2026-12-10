@@ -14,6 +14,6 @@ test('textured human referee keeps the face and torso stable while either flag a
     rotations[side].setFromAxisAngle(new Vector3(0,0,1),angle);
     targets[side].sub(new Vector3(side?.25:-.25,.509,0)).applyQuaternion(rotations[side]).add(new Vector3(side?.25:-.25,.509,0));
     rig.update(targets,rotations);
-    for(let i=0;i<position.count;i+=3){p.fromBufferAttribute(position,i);before.copy(p);rig.mesh.applyBoneTransform(i,p);assert.ok(p.toArray().every(Number.isFinite));if(before.y>.65||before.y<-.2)assert.ok(p.distanceTo(before)<1e-6,'head and trousers must not follow the flag');}
+    for(let i=0;i<position.count;i+=3){p.fromBufferAttribute(position,i);before.copy(p);rig.mesh.applyBoneTransform(i,p);assert.ok(p.toArray().every(Number.isFinite));if(before.y>.65||before.y<-.2)assert.ok(p.distanceTo(before)<1e-6,'head and trousers must not follow the flag');if(side===0&&angle===Math.PI&&before.x<-.27&&before.y<.08&&before.y>-.14)assert.ok(p.y>.70,'the hanging forearm and hand must rise together, never leave a stretched sheet below the sleeve');}
   }
 });

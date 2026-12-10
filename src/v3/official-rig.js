@@ -6,7 +6,9 @@ export function createOfficialRig(source){
   const geometry=source.geometry.clone();geometry.computeBoundingBox();const sole=geometry.boundingBox.min.y;
   const root=new T.Bone();root.name='officialRoot';const bones=[root],arms=[];
   for(const [i,sign] of [-1,1].entries()){
-    const s=V(sign*.22,.57,-.02),e=i?V(.30,.26,0):V(-.31,.24,0),w=i?V(.26,.30,.21):V(-.31,-.04,.04);
+    // Source arm cross-sections were measured from the GLB. The hanging arm
+    // is behind the origin (z≈-.17), while the bent forearm reaches z≈+.18.
+    const s=V(sign*.235,.54,-.12),e=i?V(.315,.23,-.12):V(-.295,.24,-.17),w=i?V(.25,.27,.185):V(-.315,-.06,-.09);
     const upper=new T.Bone(),lower=new T.Bone(),hand=new T.Bone();upper.name=`official${i?'Right':'Left'}Upper`;lower.name=`official${i?'Right':'Left'}Forearm`;hand.name=`official${i?'Right':'Left'}Hand`;
     root.add(upper);upper.add(lower);lower.add(hand);
     upper.position.copy(s);lower.position.copy(e).sub(s);hand.position.copy(w).sub(e);
@@ -20,7 +22,7 @@ export function createOfficialRig(source){
     // projects in front of the shirt in the source pose.
     const forward=smooth((point.z-.16)/.055)*smooth((point.x-.08)/.10)*(1-smooth((point.x-.34)/.10))*smooth((point.y-.12)/.10)*(1-smooth((point.y-.38)/.07));
     const external=Math.max(smooth((Math.abs(point.x)-.17)/.07),forward);
-    const influence=external*(1-smooth((best.d-.085)/.12))*(1-smooth((point.y-.54)/.12))*smooth((point.y+.20)/.12);
+    const influence=external*(1-smooth((best.d-.085)/.12))*(1-smooth((point.y-.54)/.12))*(point.y>-.20?1:0);
     const fore=best.l.d<best.u.d?smooth(best.l.t):0,glove=smooth((best.l.t-.65)/.28)*(best.l.d<.075?1:0);
     indices.push(0,best.a.first,best.a.first+1,best.a.first+2);weights.push(1-influence,influence*(1-fore),influence*fore*(1-glove),influence*fore*glove);
   }

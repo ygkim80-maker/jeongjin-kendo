@@ -20,14 +20,17 @@ export async function installTexturedOfficials(dojo){
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 officialPosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nofficialPosition=position;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 officialPosition;').replace('#include <map_fragment>',`#include <map_fragment>
         vec3 p=officialPosition;
-        float front=smoothstep(.05,.12,p.z);
+        float front=smoothstep(-.14,-.04,p.z);
         float tie=(1.0-smoothstep(.032,.062,abs(p.x)))*smoothstep(.06,.10,p.y)*(1.0-smoothstep(.57,.62,p.y))*front;
         float blue=step(diffuseColor.r*1.12,diffuseColor.b);
         float lanyard=blue*front*smoothstep(.05,.14,p.y)*(1.0-smoothstep(.57,.62,p.y));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.68),lanyard*.9);
+        float badge=(1.0-smoothstep(.085,.105,abs(p.x)))*smoothstep(.12,.15,p.y)*(1.0-smoothstep(.28,.31,p.y))*front;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.68),badge);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.025,.043),tie);
         float hair=smoothstep(.78,.85,p.y)*(1.0-smoothstep(.055,.13,p.z));
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${i===2?'1.25':i===0?'.58':'.78'},hair*.65);
+        ${i===2?'float hairLuma=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hairLuma*.95,hairLuma,hairLuma*.98),hair*.82);':''}
       `);
     };
     rig.mesh.material.customProgramCacheKey=()=>`official-${i}`;

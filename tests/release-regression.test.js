@@ -29,7 +29,7 @@ test('live-game finish contacts first and advances along a smooth shoulder-clear
     assert.deepEqual(strikeFinish(.24,.24,gap),{forward:0,lateral:0});
     for(let e=.24;e<1.1;e+=.005){
       const p=strikeFinish(e,.24,gap);
-      // The remodel's two hakama envelopes total approximately .77m across.
+      // Keep the torso/feet clear while allowing loose hakama fabric to brush.
       assert.ok(Math.hypot(gap-p.forward,p.lateral)>.80);
       if(p.forward>=gap)assert.ok(p.lateral>.80);
     }

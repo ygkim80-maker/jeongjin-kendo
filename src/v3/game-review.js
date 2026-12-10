@@ -2,7 +2,9 @@ import {Dojo} from '../scene.js';
 import {Match,strikeWind,TIMING} from '../engine.js';
 import {attackTravel,isPassingCut} from '../footwork.js';
 const $=id=>document.getElementById(id),dojo=new Dojo($('scene')),match=new Match(()=>.99);
-let playing=true,slow=false,time=0,last=0,view=0,referee=false,frames=0,samples=0,milliseconds=0;
+let playing=true,slow=false,time=0,last=0,view=0,referee=false,whiteFlag=false,frames=0,samples=0,milliseconds=0;
+const flagButton=document.createElement('button');flagButton.textContent='홍기 판정';document.querySelector('header').append(flagButton);
+flagButton.onclick=()=>{whiteFlag=!whiteFlag;referee=true;flagButton.textContent=whiteFlag?'백기 판정':'홍기 판정';};
 const attacks=new Set(['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki','kaeshiDo']);
 const zone=()=>$('action').value==='kaeshiDo'?'do':$('action').value;
 const wind=()=>strikeWind(zone(),true,3),duration=()=>wind()+TIMING.recovery;
@@ -17,7 +19,7 @@ $('contact').onclick=()=>seek(wind());
 $('side').onclick=()=>{view=(view+1)%3;referee=false;};
 $('referee').onclick=()=>{referee=!referee;};
 dojo.beforeRender=()=>{
-  if(referee){dojo.camera.position.set(1.1,2.1,.65);dojo.camera.lookAt(0,1.2,3.15);}
+  if(referee){dojo.camera.position.set(1.4,2.3,-1.25);dojo.camera.lookAt(0,1.5,3.15);}
   else{const poses=[[0,2.8,7.4],[5.8,2.8,1.8],[-5.8,2.8,1.8]];dojo.camera.position.set(...poses[view]);dojo.camera.lookAt(0,1.25,0);}
 };
 dojo.charactersReady.then(()=>{$('status').textContent='게임 모델 연결 완료 · 전체 기술/심판/경기장 검토';}).catch(e=>{$('status').textContent=`모델 오류: ${e.message}`;});
@@ -27,6 +29,7 @@ function frame(now){
   const selected=$('action').value,attack=attacks.has(selected),elapsed=Math.min(time,duration());
   Object.assign(match.player,{x:-1.12,velocity:0,state:attack?'attack':selected==='menGuard'||selected==='guard'?'guard':selected==='jodan'?'idle':selected,zone:zone(),elapsed,counter:selected==='kaeshiDo',guardStyle:selected==='guard'?1:0,contactX:null});
   if(attack){match.player.x+=attackTravel(elapsed,wind(),zone());if(isPassingCut(zone())&&elapsed>=wind()){match.player.contactX=-1.12+attackTravel(wind(),wind(),zone());match.player.contactGap=1.12-match.player.contactX;}}
+  if(referee&&whiteFlag)match.player.state='hit';
   Object.assign(match.ai,{x:1.12,velocity:0,state:'idle'});match.clock=time;match.level=3;match.stance=selected==='jodan'?'jodan':'chudan';match.pointWait=referee?1:0;
   dojo.render(match,dt,true);
   $('time').value=String(Math.min(1,time/duration()));$('phase').textContent=!attack?$('action').selectedOptions[0].textContent:elapsed<wind()-.11?'준비':elapsed<wind()?'타격 진입':elapsed<wind()+.075?'타격':'잔심·복귀';

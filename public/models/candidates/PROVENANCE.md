@@ -5,7 +5,7 @@
 - Retrieved: 2026-12-08. Publisher: Mint.
 - Publisher states CC0 1.0 covers mesh and textures: https://creativecommons.org/publicdomain/zero/1.0/
 - Inspected GLB: 1,605,124 bytes, 1 mesh, 1 material, 3 images, 0 skins, 0 animation clips.
-- Static candidate only, not game-integrated or quality-certified. No credits/payment used.
+- Original file is static; runtime clones are now rigged and used by the remodel game. This does not certify animation/art quality. No credits/payment used.
 
 ## mint-official-static.glb — 2026-12-10
 

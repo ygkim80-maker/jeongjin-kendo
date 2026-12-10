@@ -22,7 +22,8 @@ export function createOfficialRig(source){
     // projects in front of the shirt in the source pose.
     const forward=smooth((point.z-.16)/.055)*smooth((point.x-.08)/.10)*(1-smooth((point.x-.34)/.10))*smooth((point.y-.12)/.10)*(1-smooth((point.y-.38)/.07));
     const external=Math.max(smooth((Math.abs(point.x)-.17)/.07),forward);
-    const influence=external*(1-smooth((best.d-.085)/.12))*(1-smooth((point.y-.54)/.12))*(point.y>-.20?1:0);
+    const raisedForearm=point.x>.10&&point.y>.14&&point.y<.39&&point.z>.075;
+    const influence=raisedForearm?1:external*(1-smooth((best.d-.085)/.12))*(1-smooth((point.y-.54)/.12))*(point.y>-.20?1:0);
     const fore=best.l.d<best.u.d?smooth(best.l.t):0,glove=smooth((best.l.t-.65)/.28)*(best.l.d<.075?1:0);
     indices.push(0,best.a.first,best.a.first+1,best.a.first+2);weights.push(1-influence,influence*(1-fore),influence*fore*(1-glove),influence*fore*glove);
   }
@@ -41,7 +42,9 @@ export function createOfficialRig(source){
       const pole=V(a.sign*.5,.02,.12);pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       const length=Math.max(.275,distance*.51),height=Math.sqrt(Math.max(.001,length*length-distance*distance/4));
       const e=a.s.clone().lerp(w,.5).addScaledVector(pole,height);
-      const upper=segmentMatrix(a.s,e,a.s,a.e),lower=segmentMatrix(e,w,a.e,a.w),hand=new T.Matrix4().compose(w,rotations[i],V(1,1,1));
+      const upper=segmentMatrix(a.s,e,a.s,a.e),lower=segmentMatrix(e,w,a.e,a.w);
+      const wristRotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(lower));
+      const hand=new T.Matrix4().compose(w,wristRotation,V(1,1,1));
       // Bind rotations are identity, so segment matrices directly move source
       // offsets from their anatomical pivots into the posed arm directions.
       worldBone(a.upper,new T.Matrix4(),upper);worldBone(a.lower,upper,lower);worldBone(a.hand,lower,hand);

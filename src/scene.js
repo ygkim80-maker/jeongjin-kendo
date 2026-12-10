@@ -402,7 +402,7 @@ class Fighter {
       this.finishLane=(player?-1:1)*finish.lateral;
       this.passOffset=this.finishLane;
       const turn=smooth((f.elapsed-wind)/.12)*(1-smooth((f.elapsed-wind-.40)/.30));
-      this.root.rotation.y+=(player?1:-1)*.22*turn;
+      this.root.rotation.y+=.22*turn;
     }else{
       this.finishOffset=mix(this.finishOffset??0,0,1-Math.exp(-dt*5));
       // Retrace only after the exchange, retaining side clearance until back in front.

@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
-  "build": "20261210-remodel",
+  "version": "2.0.1",
+  "build": "20261210-officials-diagonal",
   "branch": "codex/v3-character-animation",
   "game": "/",
   "motionReview": "/v3-lab.html",

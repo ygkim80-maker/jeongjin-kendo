@@ -1,5 +1,6 @@
 import {Dojo} from '../scene.js';
 import {Match,strikeWind,TIMING} from '../engine.js';
+import {attackTravel,isPassingCut} from '../footwork.js';
 const $=id=>document.getElementById(id),dojo=new Dojo($('scene')),match=new Match(()=>.99);
 let playing=true,slow=false,time=0,last=0,view=0,referee=false,frames=0,samples=0,milliseconds=0;
 const attacks=new Set(['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki','kaeshiDo']);
@@ -25,6 +26,7 @@ function frame(now){
   if(playing)time=(time+dt*(slow?.25:1))%(duration()+.65);
   const selected=$('action').value,attack=attacks.has(selected),elapsed=Math.min(time,duration());
   Object.assign(match.player,{x:-1.12,velocity:0,state:attack?'attack':selected==='menGuard'||selected==='guard'?'guard':selected==='jodan'?'idle':selected,zone:zone(),elapsed,counter:selected==='kaeshiDo',guardStyle:selected==='guard'?1:0,contactX:null});
+  if(attack){match.player.x+=attackTravel(elapsed,wind(),zone());if(isPassingCut(zone())&&elapsed>=wind()){match.player.contactX=-1.12+attackTravel(wind(),wind(),zone());match.player.contactGap=1.12-match.player.contactX;}}
   Object.assign(match.ai,{x:1.12,velocity:0,state:'idle'});match.clock=time;match.level=3;match.stance=selected==='jodan'?'jodan':'chudan';match.pointWait=referee?1:0;
   dojo.render(match,dt,true);
   $('time').value=String(Math.min(1,time/duration()));$('phase').textContent=!attack?$('action').selectedOptions[0].textContent:elapsed<wind()-.11?'준비':elapsed<wind()?'타격 진입':elapsed<wind()+.075?'타격':'잔심·복귀';

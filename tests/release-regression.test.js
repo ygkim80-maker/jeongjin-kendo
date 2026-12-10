@@ -24,14 +24,16 @@ test('all six referee sleeve heads overlap the torso at the shoulder pivot',()=>
     assert.equal(head.parent,arm);
   }
 });
-test('live-game finish contacts first and clears sideways before crossing',()=>{
+test('live-game finish contacts first and advances along a smooth shoulder-clearing diagonal',()=>{
   for(const gap of [1.58,1.8,2.52]){
     assert.deepEqual(strikeFinish(.24,.24,gap),{forward:0,lateral:0});
     for(let e=.24;e<1.1;e+=.005){
       const p=strikeFinish(e,.24,gap);
-      assert.ok(Math.hypot(gap-p.forward,p.lateral)>.95);
-      if(p.forward>=gap)assert.ok(p.lateral>1.1);
+      // The remodel's two hakama envelopes total approximately .77m across.
+      assert.ok(Math.hypot(gap-p.forward,p.lateral)>.80);
+      if(p.forward>=gap)assert.ok(p.lateral>.80);
     }
+    const early=strikeFinish(.29,.24,gap);assert.ok(early.forward>0&&early.lateral>0,'both axes start immediately after contact');
   }
 });
 test('live match finishes a reachable cut without freezing the clock',()=>{

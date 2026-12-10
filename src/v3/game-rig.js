@@ -18,9 +18,9 @@ export function createGameRig(source,{white=false}={}){
   for(let i=0;i<positions.count;i++){
     let x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
     const helmet=smooth((y-.44)/.12),body=smooth((y+.16)/.12)*(1-smooth((y-.34)/.11))*(1-smooth((z-.10)/.12));
-    x=-.04+(x+.04)*(1+helmet*.15+body*.17);
-    z=-.10+(z+.10)*(1+helmet*.15+body*.30);
-    y=.70+(y-.70)*(1+helmet*.15);
+    x=-.04+(x+.04)*(1+helmet*.20+body*.12);
+    z=-.10+(z+.10)*(1+helmet*.20+body*.30);
+    y=.70+(y-.70)*(1+helmet*.18);
     positions.setXYZ(i,x,y,z);
   }
   const kept=[];
@@ -28,7 +28,7 @@ export function createGameRig(source,{white=false}={}){
     const tri=plan.kept.slice(i,i+3),ys=tri.map(id=>positions.getY(id));
     // Replace the trouser-like split surface with a single pleated garment;
     // retain the original bare feet below its hem.
-    if(ys.reduce((s,y)=>s+y,0)/3>=-.14||ys.every(y=>y<-.87))kept.push(...tri);
+    if(ys.reduce((s,y)=>s+y,0)/3>=.02||ys.every(y=>y<-.87))kept.push(...tri);
   }
   g.setIndex(kept);g.computeVertexNormals();g.computeBoundingBox();
   const sole=g.boundingBox.min.y,axis=plan.end.clone().sub(plan.start).normalize();
@@ -104,7 +104,7 @@ export function createGameRig(source,{white=false}={}){
   const clothPositions=[],clothUV=[],clothIndices=[],clothBones=[],clothWeights=[],rows=16,segments=72;
   for(let row=0;row<=rows;row++)for(let i=0;i<=segments;i++){
     const t=row/rows,a=i/segments*Math.PI*2,pleat=Math.cos(a*14),fold=1+.075*pleat*t;
-    clothPositions.push(-.04+Math.sin(a)*(.218+.145*t)*fold,-.12-(.75*t),-.10+Math.cos(a)*(.155+.135*t)*fold);
+    clothPositions.push(-.04+Math.sin(a)*(.245+.165*t)*fold,.02-(.89*t),-.10+Math.cos(a)*(.185+.115*t)*fold);
     clothUV.push(i/segments*3,t*5);
     const left=1-smooth((Math.sin(a)+.8)/1.6),hem=smooth(t)*.55;
     clothBones.push(pelvis.id,legs[0].drape.id,legs[1].drape.id,0);clothWeights.push(1-hem,hem*left,hem*(1-left),0);

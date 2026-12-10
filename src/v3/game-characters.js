@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createGameRig} from './game-rig.js';
 import {GroundedKendoFeet} from './grounded-feet.js';
 import {RELEASE_VERSION} from './release.js';
+import {installTexturedOfficials} from './textured-officials.js';
 
 let asset;
 function clothColor(material,white){
@@ -39,11 +40,17 @@ export async function installGameCharacters(dojo){
     ribbon.position.set(.06,.55,-.22);ribbon.castShadow=true;rig.mesh.add(ribbon);
     const panel=new T.Mesh(new T.PlaneGeometry(.155,.24),new T.MeshStandardMaterial({color:'#0c1117',roughness:.9}));panel.position.set(-.04,-.065,.255);rig.mesh.add(panel);
     const name=new T.Mesh(new T.PlaneGeometry(.125,.215),fighter.nameMaterial);name.position.set(-.04,-.065,.260);rig.mesh.add(name);
+    const tareMaterial=new T.MeshPhysicalMaterial({color:'#0d141d',roughness:.56,clearcoat:.18,side:T.DoubleSide});
+    for(const sign of [-1,1]){
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([sign*.08,.025,.24,sign*.22,.025,.21,sign*.245,-.18,.225,sign*.09,-.17,.27],3));g.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();const flap=new T.Mesh(g,tareMaterial);flap.castShadow=true;rig.mesh.add(flap);
+    }
     adapters.push({fighter,rig,group,feet:new GroundedKendoFeet()});
   }
+  const officials=await installTexturedOfficials(dojo);
   const badge=document.getElementById('release-version');if(badge)badge.textContent=`정진 v${RELEASE_VERSION}`;
   function update(dt){
     dojo.scene.updateMatrixWorld(true);
+    officials.update();
     for(const {fighter:f,rig,feet:ground} of adapters){
       const hand=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.hand.clone()));
       const tip=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.tip.clone()));

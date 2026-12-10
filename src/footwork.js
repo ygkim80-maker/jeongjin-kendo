@@ -23,11 +23,11 @@ export function followStep(elapsed,wind){
 // follow-through may carry the fighter into the passing lane.
 export function attackPassProgress(elapsed,wind){return smooth((elapsed-wind)/.20);}
 export const isPassingCut=zone=>['men','smallMen','kote','do','gyakuDo'].includes(zone);
-// Establish a clear lateral lane while still in front, then cross the target.
+// After contact, advance and clear the shoulder together. A smooth diagonal
+// replaces the former side-step-then-forward right angle.
 export function strikeFinish(elapsed,wind,gap){
-  const side=smooth((elapsed-wind)/.26);
-  const forward=smooth((elapsed-wind-.14)/.60);
-  return {forward:.35*side+Math.max(0,gap+.55-.35)*forward,lateral:1.2*side};
+  const progress=smooth((elapsed-wind)/.70),forward=Math.max(0,gap+.62)*progress;
+  return {forward,lateral:.86*smooth(forward/Math.max(.45,gap*.80))};
 }
 // Cumulative forward displacement: never rewind a committed strike to its starting point.
 export function attackTravel(elapsed,wind,zone='do'){

@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.0.1 — 2026-12-10
+
+- Replace authored referee body silhouettes with a free CC0 textured human asset and a seven-bone arm rig; keep independent flag pivots, recolor the tie red and retain three officials.
+- Raise the continuous hakama waist under the do, broaden its pleated hem and remove the underlying split-trouser/hip surface. Enlarge the men further and add side tare flaps; retain the thick do silhouette and grounded low-clearance feet.
+- Replace the side-step-then-forward finish with a continuous diagonal after contact. Forward and lateral motion begin together, with a restrained body turn toward the pass. Contact timing and waist swing directions remain unchanged.
+- Preserve v2.0.0 at tag `jeongjin-v2.0.0` before this follow-up. New asset provenance is recorded alongside the source model.
+
 ## 정진 v2.0.0 개편 — 2026-12-10
 
 - Public version naming follows the user's v1 baseline / v2 major remodel convention. Existing historical v2.1.x tags are retained; use release tag `jeongjin-v2.0.0` for this remodel.

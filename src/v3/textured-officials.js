@@ -1,0 +1,46 @@
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createOfficialRig} from './official-rig.js';
+let asset;
+export async function installTexturedOfficials(dojo){
+  asset??=new GLTFLoader().loadAsync('/models/candidates/mint-official-static.glb');
+  const gltf=await asset;let source;gltf.scene.traverse(o=>{if(o.isMesh)source=o;});
+  if(!source)throw new Error('심판 인물 모델 메시가 없습니다.');
+  const officials=[];
+  for(const [i,flags] of dojo.referees.entries()){
+    const parent=flags.red.parent,rig=createOfficialRig(source);rig.mesh.position.y=-rig.sole;
+    for(const child of parent.children)if(child!==flags.red&&child!==flags.white)child.visible=false;
+    for(const arm of [flags.red,flags.white]){
+      arm.position.x=Math.sign(arm.position.x)*.25;
+      for(const child of arm.children)child.visible=child.name==='referee-flag-pole'||child.name==='referee-flag-cloth';
+    }
+    parent.add(rig.mesh);
+    rig.mesh.material.roughness=.82;rig.mesh.material.metalness=0;
+    rig.mesh.material.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 officialPosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nofficialPosition=position;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 officialPosition;').replace('#include <map_fragment>',`#include <map_fragment>
+        vec3 p=officialPosition;
+        float front=smoothstep(.05,.12,p.z);
+        float tie=(1.0-smoothstep(.022,.043,abs(p.x)))*smoothstep(.06,.10,p.y)*(1.0-smoothstep(.47,.52,p.y))*front;
+        float blue=step(diffuseColor.r*1.12,diffuseColor.b);
+        float lanyard=blue*front*smoothstep(.05,.14,p.y)*(1.0-smoothstep(.48,.55,p.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.68),lanyard*.9);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.025,.043),tie);
+        float hair=smoothstep(.78,.85,p.y)*(1.0-smoothstep(.055,.13,p.z));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${i===2?'1.25':i===0?'.58':'.78'},hair*.65);
+      `);
+    };
+    rig.mesh.material.customProgramCacheKey=()=>`official-${i}`;
+    officials.push({rig,flags,parent});
+  }
+  return {update(){
+    for(const {rig,flags,parent} of officials){
+      parent.updateMatrixWorld(true);
+      const arms=[flags.red,flags.white].sort((a,b)=>a.position.x-b.position.x);
+      const targets=arms.map(arm=>rig.mesh.worldToLocal(arm.localToWorld(new T.Vector3(Math.sign(arm.position.x)*.024,-.495,.035))));
+      const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
+      const rotations=arms.map(arm=>inverse.clone().multiply(arm.getWorldQuaternion(new T.Quaternion())));
+      rig.update(targets,rotations);
+    }
+  }};
+}

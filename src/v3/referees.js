@@ -62,8 +62,8 @@ export function buildHumanReferees(scene){
       oval(arm,.043,[1,1,.95],skin,elbow);link(arm,elbow,hand,.040,.031,skin);
       oval(arm,.037,[.85,1.15,.77],skin,hand);
       for(let i=0;i<3;i++)link(arm,hand.clone().add(V(-.015+i*.010,-.004,.025)),hand.clone().add(V(-.015+i*.010,-.043,.025)),.005,.005,skin);
-      const bottom=hand.clone().add(V(0,-.39,0));link(arm,hand,bottom,.006,.006,mat('#a68b62'));
-      const flag=patch(arm,[[hand.x,-.64,.035],[hand.x+.22,-.652,.042],[hand.x+.22,-.86,.036],[hand.x,-.85,.035]],color);flag.material.side=T.DoubleSide;
+      const bottom=hand.clone().add(V(0,-.39,0));link(arm,hand,bottom,.006,.006,mat('#a68b62')).name='referee-flag-pole';
+      const flag=patch(arm,[[hand.x,-.64,.035],[hand.x+.22,-.652,.042],[hand.x+.22,-.86,.036],[hand.x,-.85,.035]],color);flag.material.side=T.DoubleSide;flag.name='referee-flag-cloth';
       flags[name]=arm;
     }
     // Batch only fixed meshes; flag groups retain their animated pivots.

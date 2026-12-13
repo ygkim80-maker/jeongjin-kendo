@@ -2,6 +2,8 @@
 
 ## 정진 v2.0.1 — 2026-12-10
 
+- December 13 verification: isolate officials from foreground players in the action reviewer, visually check both flag signals and smoke the public full game. All 21 tests and production build pass; preserve original main production. This remains a stylized runtime rig, below the intro key-art quality target.
+
 - Replace authored referee body silhouettes with a free CC0 textured human asset and a seven-bone arm rig; keep independent flag pivots, recolor the tie red and retain three officials.
 - Raise the continuous hakama waist under the do, broaden its pleated hem and remove the underlying split-trouser/hip surface. Enlarge the men further and add side tare flaps; retain the thick do silhouette and grounded low-clearance feet.
 - Replace the side-step-then-forward finish with a continuous diagonal after contact. Forward and lateral motion begin together, with a restrained body turn toward the pass. Contact timing and waist swing directions remain unchanged.

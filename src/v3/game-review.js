@@ -19,6 +19,9 @@ $('contact').onclick=()=>seek(wind());
 $('side').onclick=()=>{view=(view+1)%3;referee=false;};
 $('referee').onclick=()=>{referee=!referee;};
 dojo.beforeRender=()=>{
+  // Isolate the official while reviewing either flag: the players otherwise
+  // stand between this camera and the chief referee and conceal the sleeves.
+  dojo.player.root.visible=!referee;dojo.ai.root.visible=!referee;
   if(referee){dojo.camera.position.set(1.4,2.3,-1.25);dojo.camera.lookAt(0,1.5,3.15);}
   else{const poses=[[0,2.8,7.4],[5.8,2.8,1.8],[-5.8,2.8,1.8]];dojo.camera.position.set(...poses[view]);dojo.camera.lookAt(0,1.25,0);}
 };

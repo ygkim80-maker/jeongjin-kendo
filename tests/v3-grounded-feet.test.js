@@ -25,3 +25,11 @@ test('a support foot stays on its floor point through a diagonal instead of slid
     previous=world.map(p=>p.clone());
   }
 });
+
+test('exchange reset discards old floor contacts instead of dragging feet from the previous opponent position',()=>{
+  const root=new Group(),feet=new GroundedKendoFeet();
+  feet.update(root,{state:'attack',elapsed:.8,zone:'men'},.24,1/60);
+  root.position.set(3,0,2);
+  const world=feet.update(root,{state:'attack',elapsed:0,zone:'men'},.24,1/60);
+  for(let j=0;j<2;j++)assert.ok(world[j].distanceTo(root.localToWorld(new Vector3(j?.13:-.13,.06,j?.19:-.19)))<1e-6);
+});

@@ -24,8 +24,9 @@ dojo.beforeRender=()=>{
   // Isolate the official while reviewing either flag: the players otherwise
   // stand between this camera and the chief referee and conceal the sleeves.
   dojo.player.root.visible=!referee;dojo.ai.root.visible=!referee;
+  dojo.referees[2].red.parent.visible=referee;
   if(referee){dojo.camera.position.set(1.4,2.3,-1.25);dojo.camera.lookAt(0,1.5,3.15);}
-  else{const poses=[[0,2.8,7.4],[5.8,2.8,1.8],[-5.8,2.8,1.8]];dojo.camera.position.set(...poses[view]);dojo.camera.lookAt(0,1.25,0);}
+  else{const poses=[[0,3.5,7.4],[5.8,2.8,1.8],[-5.8,2.8,1.8]];dojo.camera.position.set(...poses[view]);dojo.camera.lookAt(0,1.25,0);}
 };
 dojo.charactersReady.then(()=>{$('status').textContent='게임 모델 연결 완료 · 전체 기술/심판/경기장 검토';}).catch(e=>{$('status').textContent=`모델 오류: ${e.message}`;});
 function frame(now){

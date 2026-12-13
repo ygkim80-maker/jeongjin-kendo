@@ -1,5 +1,13 @@
 # Release history
 
+## 정진 v2.0.2 — 2026-12-13
+
+- Fix the L-shaped run-out: lateral and forward travel now share one progress curve through the complete finish; return both axes together. Preserve contact-first timing and waist swing definitions.
+- Preserve world-space support contacts during diagonal travel, drive follow-through steps by floor distance, and discard stale foot anchors at exchange resets.
+- Separate vertical hakama drape from shin stretching and counter torso pitch below the waist. Lock the padded glove centres to the shared shinai grip and exclude them from white-shirt recoloring.
+- Correct the action review to include the engine's full 0.85-second passing recovery instead of truncating it to 0.29 seconds. Remove the foreground chief from player motion review; retain the separate official view and all officials in the actual game.
+- Record observations from the supplied world-championship clip in `docs/WORLD-CHAMPIONSHIP-REFERENCE.md`. Close-contact outcomes, mobile performance and fully authored hand anatomy remain future work. Automated validation: 23 tests and production build.
+
 ## 정진 v2.0.1 — 2026-12-10
 
 - December 13 verification: isolate officials from foreground players in the action reviewer, visually check both flag signals and smoke the public full game. All 21 tests and production build pass; preserve original main production. This remains a stylized runtime rig, below the intro key-art quality target.

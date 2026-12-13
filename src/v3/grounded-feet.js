@@ -11,10 +11,10 @@ export class GroundedKendoFeet{
     const attack=state.state==='attack',e=state.elapsed||0;
     const reset=!this.anchors||moved>1.2||(attack&&e<this.attackElapsed);
     const target=[-.13,.13].map((x,i)=>root.localToWorld(new Vector3(x,0,i?.19:-.19)).setY(.06));
-    if(reset){this.anchors=target.map(p=>p.clone());this.travel=0;this.phase=-1;}
+    if(reset){this.anchors=target.map(p=>p.clone());this.last=null;this.travel=0;this.phase=-1;}
     const enteredContact=attack&&e>wind&&this.attackElapsed<=wind;
     if(enteredContact){this.anchors=(this.last||target).map(p=>p.clone().setY(.06));this.travel=0;this.phase=-1;}
-    this.travel+=moved;
+    this.travel+=reset?0:moved;
     let phase,blend,swing,lift=0;
     if(attack&&e<=wind){
       phase=-1;blend=smooth((e-wind+.14)/.14);swing=state.zone==='hikiDo'||state.zone==='hikiMen'?0:1;

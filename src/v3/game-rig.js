@@ -152,8 +152,8 @@ export function createGameRig(source,{white=false}={}){
       fit(l.upper,l.h,knee,l.h,l.k);fit(l.lower,knee,ankle,l.k,l.a);setWorld(l.foot,transform(ankle,footRotation));
       // Cloth hangs from the waist; it is not a second stretched shin bone.
       // Keep the long skirt vertical while allowing a restrained hem sway.
-      const sway=ankle.clone().sub(l.a);sway.y=0;sway.x=T.MathUtils.clamp(sway.x,-.06,.06);sway.z=T.MathUtils.clamp(sway.z,-.10,.10);
-      const drape=transform(l.h.clone().addScaledVector(sway,.30),lowerRotation).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(Y,l.a.clone().sub(l.h).normalize())));
+      const sway=ankle.clone().sub(l.a);sway.y=0;sway.x=T.MathUtils.clamp(sway.x,-.22,.22)*.4;sway.z=T.MathUtils.clamp(sway.z,-.52,.52)*.85;
+      const drape=transform(l.h.clone().add(sway),lowerRotation).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(Y,l.a.clone().sub(l.h).normalize())));
       setWorld(l.drape,drape);
     }
     root.updateMatrixWorld(true);mesh.skeleton.update();

@@ -30,12 +30,14 @@ export class GroundedKendoFeet{
     }
     if(phase!==this.phase){if(this.last)this.anchors=this.last.map(p=>p.clone().setY(.06));this.phase=phase;}
     const feet=target.map((goal,i)=>{
-      const p=this.anchors[i].clone();if(i===swing)p.lerp(goal,blend);
+      const p=this.anchors[i].clone();
+      if(i===swing)p.lerp(goal,blend);
+      else if(attack&&e<=wind)p.lerp(goal,smooth((blend-.45)/.55));
       const local=root.worldToLocal(p.clone());
       // Preserve the whole world-space support point through a diagonal.
       // Reassigning local x moved a supposedly planted foot sideways.
       const reach=Math.hypot(local.x,local.z);
-      if(reach>.72){local.x*=.72/reach;local.z*=.72/reach;}
+      if(reach>.48){local.x*=.48/reach;local.z*=.48/reach;}
       const grounded=root.localToWorld(local);grounded.y=.06+(i===swing?lift:0);return grounded;
     });
     this.last=feet.map(p=>p.clone());this.attackElapsed=attack?e:-1;return feet;

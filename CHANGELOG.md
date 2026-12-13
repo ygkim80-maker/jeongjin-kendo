@@ -6,7 +6,8 @@
 - Preserve world-space support contacts during diagonal travel, drive follow-through steps by floor distance, and discard stale foot anchors at exchange resets.
 - Separate vertical hakama drape from shin stretching and counter torso pitch below the waist. Lock the padded glove centres to the shared shinai grip and exclude them from white-shirt recoloring.
 - Correct the action review to include the engine's full 0.85-second passing recovery instead of truncating it to 0.29 seconds. Remove the foreground chief from player motion review; retain the separate official view and all officials in the actual game.
-- Record observations from the supplied world-championship clip in `docs/WORLD-CHAMPIONSHIP-REFERENCE.md`. Close-contact outcomes, mobile performance and fully authored hand anatomy remain future work. Automated validation: 23 tests and production build.
+- Gather the driving rear foot during the latter half of entry and limit its reach under the widening hem, preventing an isolated bare foot from being left behind the garment.
+- Record observations from the supplied world-championship clip in `docs/WORLD-CHAMPIONSHIP-REFERENCE.md`. Close-contact outcomes, mobile performance and fully authored hand anatomy remain future work. Automated validation: 24 tests and production build.
 
 ## 정진 v2.0.1 — 2026-12-10
 

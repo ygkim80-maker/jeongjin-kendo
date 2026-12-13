@@ -34,17 +34,17 @@ export async function installGameCharacters(dojo){
   for(const fighter of [dojo.player,dojo.ai]){
     const rig=createGameRig(source,{white:fighter.side==='white'}),group=new T.Group();group.name='remodel-kendoka';group.position.set(.04,-rig.sole,.10);group.add(rig.mesh);
     clothColor(rig.mesh.material,fighter.side==='white');
-    // Keep the existing, complete weapon and name display, while replacing all
-    // visible body/limb geometry. Hidden helpers still supply grounded targets.
-    for(const child of fighter.body.children)if(child!==fighter.shinai&&child.material!==fighter.nameMaterial)child.visible=false;
+    // Reuse the name material, not the old model's floating name plane.
+    // Hidden helpers still supply the complete weapon/action targets.
+    for(const child of fighter.body.children)if(child!==fighter.shinai)child.visible=false;
     fighter.body.add(group);
     const ribbon=new T.Mesh(new T.PlaneGeometry(.035,.30),new T.MeshStandardMaterial({color:fighter.side==='blue'?'#b92b35':'#f1ece0',side:T.DoubleSide,roughness:.85}));
     ribbon.position.set(.06,.55,-.22);ribbon.castShadow=true;rig.mesh.add(ribbon);
-    const panel=new T.Mesh(new T.PlaneGeometry(.155,.24),new T.MeshStandardMaterial({color:'#0c1117',roughness:.9}));panel.position.set(-.04,-.065,.255);rig.mesh.add(panel);
-    const name=new T.Mesh(new T.PlaneGeometry(.125,.215),fighter.nameMaterial);name.position.set(-.04,-.065,.260);rig.mesh.add(name);
+    const panel=new T.Mesh(new T.PlaneGeometry(.155,.24),new T.MeshStandardMaterial({color:'#0c1117',roughness:.9}));panel.position.set(-.04,-.065,.125);rig.mesh.add(panel);
+    const name=new T.Mesh(new T.PlaneGeometry(.125,.215),fighter.nameMaterial);name.position.set(-.04,-.065,.130);rig.mesh.add(name);
     const tareMaterial=new T.MeshPhysicalMaterial({color:'#0d141d',roughness:.56,clearcoat:.18,side:T.DoubleSide});
     for(const sign of [-1,1]){
-      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([sign*.08,.025,.24,sign*.22,.025,.21,sign*.245,-.18,.225,sign*.09,-.17,.27],3));g.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();const flap=new T.Mesh(g,tareMaterial);flap.castShadow=true;rig.mesh.add(flap);
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([sign*.08,.025,.09,sign*.22,.025,.04,sign*.245,-.18,.11,sign*.09,-.17,.15],3));g.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();const flap=new T.Mesh(g,tareMaterial);flap.castShadow=true;rig.mesh.add(flap);
     }
     adapters.push({fighter,rig,group,feet:new GroundedKendoFeet()});
   }

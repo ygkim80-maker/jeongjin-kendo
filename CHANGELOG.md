@@ -1,5 +1,9 @@
 # Release history
 
+## 정진 v2.0.3 — 2026-12-13
+
+- Hide the old procedural model's duplicate name plane while continuing to share its live name material. Move the replacement name panel and side tare flaps back onto the hakama front instead of leaving black plates suspended ahead of the waist. No action, rule or input changes.
+
 ## 정진 v2.0.2 — 2026-12-13
 
 - Fix the L-shaped run-out: lateral and forward travel now share one progress curve through the complete finish; return both axes together. Preserve contact-first timing and waist swing definitions.

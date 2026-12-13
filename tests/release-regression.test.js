@@ -34,6 +34,8 @@ test('live-game finish contacts first and advances along a smooth shoulder-clear
       if(p.forward>=gap)assert.ok(p.lateral>.80);
     }
     const early=strikeFinish(.29,.24,gap);assert.ok(early.forward>0&&early.lateral>0,'both axes start immediately after contact');
+    const ratio=early.lateral/early.forward;
+    for(let e=.30;e<1.03;e+=.01){const p=strikeFinish(e,.24,gap);assert.ok(Math.abs(p.lateral/p.forward-ratio)<1e-8,'lateral travel must never finish before forward travel and form a corner');}
   }
 });
 test('live match finishes a reachable cut without freezing the clock',()=>{

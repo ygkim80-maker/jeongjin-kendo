@@ -26,8 +26,10 @@ export const isPassingCut=zone=>['men','smallMen','kote','do','gyakuDo'].include
 // After contact, advance and clear the shoulder together. A smooth diagonal
 // replaces the former side-step-then-forward right angle.
 export function strikeFinish(elapsed,wind,gap){
-  const progress=smooth((elapsed-wind)/.70),forward=Math.max(0,gap+.62)*progress;
-  return {forward,lateral:.86*smooth(forward/Math.max(.45,gap*.80))};
+  const progress=smooth((elapsed-wind)/.80),forward=Math.max(0,gap+.62)*progress;
+  // One progress parameter for both axes. Saturating the side motion before
+  // the forward motion ended produced the visible corner in the old path.
+  return {forward,lateral:1.30*progress};
 }
 // Cumulative forward displacement: never rewind a committed strike to its starting point.
 export function attackTravel(elapsed,wind,zone='do'){

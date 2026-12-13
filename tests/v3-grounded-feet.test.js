@@ -8,8 +8,20 @@ test('kendo feet stay low, parallel and within a restrained stance throughout fo
     for(let i=0;i<180;i++){
       const t=i/120;root.position.x=t*(zone==='hikiDo'?-.55:.55);root.updateMatrixWorld(true);
       const world=feet.update(root,{state:'attack',zone,elapsed:t},.24,1/120);
-      for(let j=0;j<2;j++){assert.ok(world[j].y>=.06-1e-8&&world[j].y<=.082+1e-8);const local=root.worldToLocal(world[j].clone());assert.ok(Math.abs(local.z)<=.290001);assert.ok(Math.abs(local.x-(j?.13:-.13))<1e-6);}
+      for(let j=0;j<2;j++){assert.ok(world[j].y>=.06-1e-8&&world[j].y<=.082+1e-8);const local=root.worldToLocal(world[j].clone());assert.ok(Math.hypot(local.x,local.z)<=.720001);}
       assert.ok(world.some(p=>Math.abs(p.y-.06)<1e-8),'at least one foot must remain grounded');
     }
+  }
+});
+
+test('a support foot stays on its floor point through a diagonal instead of sliding sideways with the root',()=>{
+  const root=new Group(),feet=new GroundedKendoFeet();root.rotation.y=Math.PI/2;
+  feet.update(root,{state:'idle',elapsed:0},.24,1/120);
+  let previous=feet.last.map(p=>p.clone());
+  for(let i=1;i<45;i++){
+    root.position.set(i*.003,0,-i*.0015);
+    const world=feet.update(root,{state:'idle',elapsed:i/120},.24,1/120);
+    assert.ok(world.some((p,j)=>p.distanceTo(previous[j])<1e-8),'at least one floor contact is stationary in world space');
+    previous=world.map(p=>p.clone());
   }
 });

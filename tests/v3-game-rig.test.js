@@ -15,6 +15,9 @@ function candidate(){
 test('complete game cage keeps the candidate connected and finite through every attack and counter',()=>{
   const source=candidate(),rig=createGameRig(source),p=rig.mesh.geometry.getAttribute('position'),v=new Vector3();
   assert.equal(rig.mesh.skeleton.bones.length,19);
+  const gloveVertices=[];
+  for(let i=0;i<p.count;i++)if(p.getZ(i)>.205&&Math.abs(p.getX(i)+.02)<.13&&p.getY(i)>-.01&&p.getY(i)<.27)gloveVertices.push(i);
+  assert.ok(gloveVertices.length>20,'actual glove geometry must be included');
   for(let i=0;i<p.count;i+=7){v.fromBufferAttribute(p,i);const rest=v.clone();rig.mesh.applyBoneTransform(i,v);assert.ok(v.distanceTo(rest)<1e-6,'bind shape must survive');}
   const restHand=new Vector3(0,1.19,.38),restTip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki'])for(const counter of [false,true]){
@@ -25,6 +28,10 @@ test('complete game cage keeps the candidate connected and finite through every 
       const hand=m.hand.add(new Vector3(0,rig.sole,0)),tip=m.tip.add(new Vector3(0,rig.sole,0));
       rig.update({hand,tip,feet:[new Vector3(-.14,rig.sole+.045,-.2),new Vector3(.14,rig.sole+.045,.23)]});
       const d=rig.diagnostics();assert.ok(d.finite,`${zone}/${t}`);assert.ok(d.maxDisplacement<3,`${zone} unbounded deformation`);
+      const a=gloveVertices[0],b=gloveVertices[Math.floor(gloveVertices.length/2)];
+      const bindA=new Vector3().fromBufferAttribute(p,a),bindB=new Vector3().fromBufferAttribute(p,b),posedA=bindA.clone(),posedB=bindB.clone();
+      rig.mesh.applyBoneTransform(a,posedA);rig.mesh.applyBoneTransform(b,posedB);
+      assert.ok(Math.abs(posedA.distanceTo(posedB)-bindA.distanceTo(bindB))<1e-5,'padded grip must keep its shape as the blade rotates');
       for(const l of rig.legs){const actual=l.foot.b.getWorldPosition(new Vector3());assert.ok(actual.distanceTo(new Vector3(l===rig.legs[0]?-.14:.14,rig.sole+.045,l===rig.legs[0]?-.2:.23))<1e-5,'ankle must equal solved target after parent scaling');}
     }
   }

@@ -87,7 +87,9 @@ export function createGameRig(source,{white=false}={}){
       const arm=trunk*sleeve*outside;
       const line=segment(p,rear,plan.end).distance;
       const shaft=smooth((p.y-.18)/.10)*(1-smooth((line-.045)/.055));
-      const glove=smooth((p.z-.13)/.11)*(1-smooth((Math.abs(p.x+.02)-.08)/.15))*smooth((p.y+.04)/.10)*(1-smooth((p.y-.23)/.11));
+      // Both padded fists are rigid around the handle. Partial chest weights
+      // stretched their palms into ribbons when the common grip rotated.
+      const glove=smooth((p.z-.15)/.055)*(1-smooth((Math.abs(p.x+.02)-.13)/.065))*smooth((p.y+.055)/.045)*(1-smooth((p.y-.27)/.06));
       const hand=Math.max(shaft,glove)*trunk;
       add(head.id,helmet);add(grip.id,hand);
       const remaining=1-hand;
@@ -138,8 +140,8 @@ export function createGameRig(source,{white=false}={}){
     const reach=Math.max(.30,distance*.53),height=Math.sqrt(Math.max(.004,reach*reach-distance*distance*.25));
     return s.clone().lerp(w,.5).addScaledVector(pole,height);
   }
-  function update({hand,tip,feet,footRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
-    world[0]=new T.Matrix4();setWorld(pelvis,rest[pelvis.id]);setWorld(chest,rest[chest.id]);
+  function update({hand,tip,feet,footRotation=new T.Quaternion(),lowerRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
+    world[0]=new T.Matrix4();setWorld(pelvis,transform(pelvis.p,lowerRotation));setWorld(chest,rest[chest.id]);
     setWorld(head,transform(head.p,headRotation));
     const direction=tip.clone().sub(hand).normalize(),rotation=new T.Quaternion().setFromUnitVectors(Y,direction);
     setWorld(grip,transform(hand,rotation));
@@ -148,7 +150,11 @@ export function createGameRig(source,{white=false}={}){
       fit(a.upper,a.s,e,a.s,a.e);fit(a.lower,e,w,a.e,a.w);setWorld(a.hand,transform(w,rotation));
       const l=legs[i],ankle=feet[i],knee=l.h.clone().lerp(ankle,.5);knee.z+=.018;
       fit(l.upper,l.h,knee,l.h,l.k);fit(l.lower,knee,ankle,l.k,l.a);setWorld(l.foot,transform(ankle,footRotation));
-      fit(l.drape,l.h,ankle,l.h,l.a);
+      // Cloth hangs from the waist; it is not a second stretched shin bone.
+      // Keep the long skirt vertical while allowing a restrained hem sway.
+      const sway=ankle.clone().sub(l.a);sway.y=0;sway.x=T.MathUtils.clamp(sway.x,-.06,.06);sway.z=T.MathUtils.clamp(sway.z,-.10,.10);
+      const drape=transform(l.h.clone().addScaledVector(sway,.30),lowerRotation).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(Y,l.a.clone().sub(l.h).normalize())));
+      setWorld(l.drape,drape);
     }
     root.updateMatrixWorld(true);mesh.skeleton.update();
   }

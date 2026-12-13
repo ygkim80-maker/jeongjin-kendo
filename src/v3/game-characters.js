@@ -16,6 +16,8 @@ function clothColor(material,white){
       float sleeve=smoothstep(.10,.23,abs(kp.x))*(1.0-smoothstep(.37,.49,kp.y))*smoothstep(-.02,.08,kp.y);
       float shirt=smoothstep(.23,.32,kp.y)*(1.0-smoothstep(.39,.48,kp.y));
       float cloth=clamp(max(skirt,max(sleeve,shirt)),0.0,1.0);
+      float glove=smoothstep(.16,.21,kp.z)*(1.0-smoothstep(.15,.22,abs(kp.x+.02)))*(1.0-smoothstep(.27,.33,kp.y));
+      cloth*=1.0-glove;
       float weave=clamp(dot(diffuseColor.rgb,vec3(.299,.587,.114))*2.3,.0,1.0);
       vec3 uniformColor=${white?'vec3(.67,.66,.59) * (.72+weave*.28)':'vec3(.023,.044,.085) * (.55+weave*.9)'};
       diffuseColor.rgb=mix(diffuseColor.rgb,uniformColor,cloth);
@@ -57,7 +59,7 @@ export async function installGameCharacters(dojo){
       const feet=ground.update(f.root,f.frameState||{state:'idle',elapsed:0},f.frameWind||.24,dt).map(p=>rig.mesh.worldToLocal(p));
       const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
       const footRotation=inverse.multiply(f.root.getWorldQuaternion(new T.Quaternion()));
-      rig.update({hand,tip,feet,footRotation,headRotation:f.head.quaternion});
+      rig.update({hand,tip,feet,footRotation,lowerRotation:f.body.quaternion.clone().invert(),headRotation:f.head.quaternion});
     }
   }
   return {update,adapters};

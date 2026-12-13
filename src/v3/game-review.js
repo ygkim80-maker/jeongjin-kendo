@@ -7,7 +7,9 @@ const flagButton=document.createElement('button');flagButton.textContent='홍기
 flagButton.onclick=()=>{whiteFlag=!whiteFlag;referee=true;flagButton.textContent=whiteFlag?'백기 판정':'홍기 판정';};
 const attacks=new Set(['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki','kaeshiDo']);
 const zone=()=>$('action').value==='kaeshiDo'?'do':$('action').value;
-const wind=()=>strikeWind(zone(),true,3),duration=()=>wind()+TIMING.recovery;
+// Passing cuts remain active for .85s in the engine. The old reviewer used
+// the .29s non-passing recovery and cut off most of the offending run-out.
+const wind=()=>strikeWind(zone(),true,3),duration=()=>wind()+(isPassingCut(zone())?.85:TIMING.recovery);
 function reset(){time=0;dojo.player.plantedFeet=null;dojo.player.lastFootTargets=null;dojo.player.plantPhase=-1;}
 $('action').onchange=reset;
 $('toggle').onclick=()=>{playing=!playing;$('toggle').textContent=playing?'일시정지':'재생';};
@@ -30,7 +32,7 @@ function frame(now){
   const dt=Math.min(.04,(now-last)/1000||0);if(last&&now-last<200){milliseconds+=now-last;samples++;}last=now;
   if(playing)time=(time+dt*(slow?.25:1))%(duration()+.65);
   const selected=$('action').value,attack=attacks.has(selected),elapsed=Math.min(time,duration());
-  Object.assign(match.player,{x:-1.12,velocity:0,state:attack?'attack':selected==='menGuard'||selected==='guard'?'guard':selected==='jodan'?'idle':selected,zone:zone(),elapsed,counter:selected==='kaeshiDo',guardStyle:selected==='guard'?1:0,contactX:null});
+  Object.assign(match.player,{x:-1.12,velocity:0,state:attack?(time<=duration()?'attack':'idle'):selected==='menGuard'||selected==='guard'?'guard':selected==='jodan'?'idle':selected,zone:zone(),elapsed,counter:selected==='kaeshiDo',guardStyle:selected==='guard'?1:0,contactX:null});
   if(attack){match.player.x+=attackTravel(elapsed,wind(),zone());if(isPassingCut(zone())&&elapsed>=wind()){match.player.contactX=-1.12+attackTravel(wind(),wind(),zone());match.player.contactGap=1.12-match.player.contactX;}}
   if(referee&&whiteFlag)match.player.state='hit';
   Object.assign(match.ai,{x:1.12,velocity:0,state:'idle'});match.clock=time;match.level=3;match.stance=selected==='jodan'?'jodan':'chudan';match.pointWait=referee?1:0;

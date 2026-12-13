@@ -401,12 +401,13 @@ class Fighter {
       this.finishOffset=f.contactX+(player?1:-1)*finish.forward-f.x;
       this.finishLane=(player?-1:1)*finish.lateral;
       this.passOffset=this.finishLane;
-      const turn=smooth((f.elapsed-wind)/.12)*(1-smooth((f.elapsed-wind-.40)/.30));
-      this.root.rotation.y+=.22*turn;
+      const turn=smooth((f.elapsed-wind)/.12);
+      this.root.rotation.y+=Math.atan2(1.30,f.contactGap+.62)*turn;
     }else{
       this.finishOffset=mix(this.finishOffset??0,0,1-Math.exp(-dt*5));
-      // Retrace only after the exchange, retaining side clearance until back in front.
-      this.finishLane=mix(this.finishLane??0,0,1-Math.exp(-dt*(Math.abs(this.finishOffset)>.35?0:5)));
+      // Return both axes together as well; postponing z until x had returned
+      // created a second right-angle movement at the end of every exchange.
+      this.finishLane=mix(this.finishLane??0,0,1-Math.exp(-dt*5));
     }
     this.root.position.x+=this.finishOffset??0;
     if(finishActive||Math.abs(this.finishLane??0)>.01)this.root.position.z=this.finishLane;

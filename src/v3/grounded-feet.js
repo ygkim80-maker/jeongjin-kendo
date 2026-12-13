@@ -12,14 +12,19 @@ export class GroundedKendoFeet{
     const reset=!this.anchors||moved>1.2||(attack&&e<this.attackElapsed);
     const target=[-.13,.13].map((x,i)=>root.localToWorld(new Vector3(x,0,i?.19:-.19)).setY(.06));
     if(reset){this.anchors=target.map(p=>p.clone());this.travel=0;this.phase=-1;}
-    this.travel+=Math.min(moved,.10);
+    const enteredContact=attack&&e>wind&&this.attackElapsed<=wind;
+    if(enteredContact){this.anchors=(this.last||target).map(p=>p.clone().setY(.06));this.travel=0;this.phase=-1;}
+    this.travel+=moved;
     let phase,blend,swing,lift=0;
     if(attack&&e<=wind){
       phase=-1;blend=smooth((e-wind+.14)/.14);swing=state.zone==='hikiDo'||state.zone==='hikiMen'?0:1;
       lift=Math.sin(blend*Math.PI)*.022;
     }else{
       // A deliberate low sliding step, never a global high-frequency walking sine.
-      const p=attack?Math.max(0,e-wind)/.34:this.travel/.30;
+      // Step cadence follows actual floor distance, not an unrelated clock.
+      // The previous .34-second cycle could drag a support foot a full metre
+      // during a fast finish, then clamp it back under the hip every frame.
+      const p=this.travel/.48;
       phase=Math.floor(p);blend=smooth(p-phase);swing=phase%2;lift=Math.sin(blend*Math.PI)*.012;
       if(moved<.0002&&!attack){blend=1;lift=0;}
     }
@@ -27,7 +32,10 @@ export class GroundedKendoFeet{
     const feet=target.map((goal,i)=>{
       const p=this.anchors[i].clone();if(i===swing)p.lerp(goal,blend);
       const local=root.worldToLocal(p.clone());
-      local.x=i?.13:-.13;local.z=Math.max(-.29,Math.min(.29,local.z));
+      // Preserve the whole world-space support point through a diagonal.
+      // Reassigning local x moved a supposedly planted foot sideways.
+      const reach=Math.hypot(local.x,local.z);
+      if(reach>.72){local.x*=.72/reach;local.z*=.72/reach;}
       const grounded=root.localToWorld(local);grounded.y=.06+(i===swing?lift:0);return grounded;
     });
     this.last=feet.map(p=>p.clone());this.attackElapsed=attack?e:-1;return feet;

@@ -1,12 +1,12 @@
 import {Vector3} from 'three';
 import {clamp,TIMING} from './engine.js';
-import {attackFeet} from './footwork.js';
+import {attackFeet,isPassingCut} from './footwork.js';
 const v=(x,y,z)=>new Vector3(x,y,z);
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 function bezier(a,b,c,d,t){const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);}
 /** Shared continuous action timeline. Blade direction follows an arc, never a lerped tip. */
-export function attackMotion(zone,e,wind,restHand,restTip,counter=false){
+export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training=false){
   const restDir=restTip.clone().sub(restHand).normalize();
   const prepDuration=Math.max(.035,wind-.11),swingDuration=wind-prepDuration,followDuration=.075;
   // A kaeshi-do starts in the exact high men guard the player was using.
@@ -49,7 +49,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false){
   if(counter){chamber.set(.44,1.98,.13);hit.set(-.35,1.20,.70);theta0=1.34;theta1=1.68;yaw0=2.78;yaw1=-.50;}
   const blade=(theta,yaw)=>v(Math.sin(yaw)*Math.sin(theta),Math.cos(theta),Math.cos(yaw)*Math.sin(theta));
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
-  const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1;
+  const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
   const follow=hit.clone().add(v(waist?.05*cutSign:0,zone==='tsuki'?-.025:-.10,.035));
   const followDir=blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));
   let hand,dir;
@@ -77,14 +77,17 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false){
       else{const q=ease((t-split)/(1-split));dir=blade(mix(midTheta,theta1,q),mix(midYaw,yaw1,q));}
     }else dir=blade(mix(theta0,theta1,angular),mix(yaw0,yaw1,t));
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
-  else{const t=ease((e-wind-followDuration)/(TIMING.recovery-followDuration));hand=bezier(follow,follow.clone().add(v(0,-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
-  const drive=ease((e-(wind-.135))/.135),release=ease((e-wind-.09)/(TIMING.recovery-.09));
+  else{const returnStart=passing?.24:followDuration,returnDuration=passing?.34:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
+  const drive=ease((e-(wind-.135))/.135),release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
   const prep=ease(e/prepDuration)*(1-drive),weight=drive*(1-release);
   const flight=clamp((e-(wind-.135))/.135,0,1);
   const feet=attackFeet(e,wind,zone);
   if(counter){feet.frontOffset*=.85;feet.backOffset*=.85;}
   const waistLunge=counter?.82:zone==='men'?1.16:zone==='smallMen'?.78:zone==='kote'?.73:zone==='hikiDo'?-.30:zone==='gyakuDo'?.70:zone==='do'?.56:.48;
-  const entryLean=zone==='men'?.14:zone==='smallMen'?.15:zone==='kote'?.09:zone==='hikiMen'?.095:zone==='hikiDo'?-.055:.065;
+  const entryLean=zone==='men'?.17:zone==='smallMen'?.17:zone==='kote'?.12:zone==='hikiMen'?.095:zone==='hikiDo'?-.055:passing?.085:.065;
+  // Common grip and torso commit together; do not withdraw the hands while
+  // the body is only beginning its run-out. Direction and waist yaw stay intact.
+  if(passing)hand.z+=.10*weight;
   return {hand,tip:hand.clone().addScaledVector(dir,1.13),lean:-.018*prep+entryLean*weight,lunge:waistLunge*weight,
     twist:(waist?(zone==='gyakuDo'?.54:.43)*cutSign:.055)*weight-(waist?.20*cutSign:.018)*prep,
     sink:-.025*prep-.015*weight,frontLift:Math.sin(flight*Math.PI)*(zone==='hikiDo'?.025:zone==='men'?.115:zone==='smallMen'?.11:.075),...feet};

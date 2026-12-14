@@ -24,3 +24,13 @@ test('overhead cuts raise once, then lower both hands along the central cutting 
     }
   }
 });
+
+test('the grip and torso stay committed while the forward run-out starts',()=>{
+  const h=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
+  for(const zone of ['men','smallMen','kote']){
+    const wind=strikeWind(zone,true,3),pose=attackMotion(zone,wind+.18,wind,h,tip);
+    assert.ok(pose.hand.z>.75,'hands must still extend forward early in the run-out');
+    assert.ok(pose.lean>.10,'torso must retain its driving inclination');
+    assert.ok(Math.abs(pose.hand.x)<.03,'extension must not reintroduce a sideways arm loop');
+  }
+});

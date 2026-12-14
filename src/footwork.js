@@ -26,7 +26,10 @@ export const isPassingCut=zone=>['men','smallMen','kote','do','gyakuDo'].include
 // After contact, advance and clear the shoulder together. A smooth diagonal
 // replaces the former side-step-then-forward right angle.
 export function strikeFinish(elapsed,wind,gap){
-  const progress=smooth((elapsed-wind)/.80),forward=Math.max(0,gap+.62)*progress;
+  const t=Math.max(0,Math.min(1,(elapsed-wind)/.80));
+  // Carry momentum through contact instead of stopping there and slowly
+  // accelerating a second time. Hermite start slope .9, end slope zero.
+  const progress=(-2*t*t*t+3*t*t)+.9*(t*t*t-2*t*t+t),forward=Math.max(0,gap+.62)*progress;
   // One progress parameter for both axes. Saturating the side motion before
   // the forward motion ended produced the visible corner in the old path.
   return {forward,lateral:1.30*progress};

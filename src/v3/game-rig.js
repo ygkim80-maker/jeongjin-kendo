@@ -14,6 +14,16 @@ const transform=(position,rotation=new T.Quaternion(),scale=V(1,1,1))=>new T.Mat
 export function createGameRig(source,{white=false}={}){
   const g=source.geometry.clone(),positions=g.getAttribute('position');
   const plan=planShinaiRepair(g);
+  const shaftAxis=plan.end.clone().sub(plan.start).normalize();
+  const oldHandleVertex=id=>{
+    const p=new T.Vector3().fromBufferAttribute(positions,id).sub(plan.start),along=p.dot(shaftAxis);
+    return along>=-.31&&along<=.04&&p.addScaledVector(shaftAxis,-along).length()<.034;
+  };
+  // The source also contains a short handle below the removed blade. It was
+  // being skinned with the gloves/chest while the real rigid shinai moved
+  // separately, producing a bent second section in close-up slow replays.
+  const oldHandleFaces=new Set();
+  for(let i=0;i<plan.kept.length;i+=3)if(plan.kept.slice(i,i+3).every(oldHandleVertex))oldHandleFaces.add(i);
   // Equipment silhouettes, not unarmoured human proportions: broaden the do
   // and enlarge the men without moving the weapon or the glove landmarks.
   for(let i=0;i<positions.count;i++){
@@ -26,6 +36,7 @@ export function createGameRig(source,{white=false}={}){
   }
   const kept=[];
   for(let i=0;i<plan.kept.length;i+=3){
+    if(oldHandleFaces.has(i))continue;
     const tri=plan.kept.slice(i,i+3),ys=tri.map(id=>positions.getY(id));
     // Replace the trouser-like split surface with a single pleated garment;
     // retain the original bare feet below its hem.
@@ -156,7 +167,7 @@ export function createGameRig(source,{white=false}={}){
   function diagnostics(){
     let finite=true,maxDisplacement=0;const p=V();
     for(let i=0;i<positions.count;i++){p.fromBufferAttribute(positions,i);const before=p.clone();mesh.applyBoneTransform(i,p);finite&&=p.toArray().every(Number.isFinite);maxDisplacement=Math.max(maxDisplacement,p.distanceTo(before));}
-    return {finite,maxDisplacement,bones:bones.length};
+    return {finite,maxDisplacement,bones:bones.length,removedHandleTriangles:oldHandleFaces.size};
   }
   return {mesh,hakama,update,diagnostics,sole,rear,front,legs,arms,grip};
 }

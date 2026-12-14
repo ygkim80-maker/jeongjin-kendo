@@ -5,6 +5,8 @@ const $=id=>document.getElementById(id),dojo=new Dojo($('scene')),match=new Matc
 let playing=true,slow=false,time=0,last=0,view=0,referee=false,whiteFlag=false,frames=0,samples=0,milliseconds=0;
 const flagButton=document.createElement('button');flagButton.textContent='홍기 판정';document.querySelector('header').append(flagButton);
 flagButton.onclick=()=>{whiteFlag=!whiteFlag;referee=true;flagButton.textContent=whiteFlag?'백기 판정':'홍기 판정';};
+const replayButton=document.createElement('button');replayButton.textContent='득점 다시 보기';document.querySelector('header').append(replayButton);
+replayButton.onclick=()=>{referee=false;dojo.highlight({player:true,zone:zone(),startX:-1.12,opponentX:1.12});};
 const attacks=new Set(['men','smallMen','kote','do','gyakuDo','hikiDo','hikiMen','tsuki','kaeshiDo']);
 const zone=()=>$('action').value==='kaeshiDo'?'do':$('action').value;
 // Passing cuts remain active for .85s in the engine. The old reviewer used
@@ -21,6 +23,7 @@ $('contact').onclick=()=>seek(wind());
 $('side').onclick=()=>{view=(view+1)%3;referee=false;};
 $('referee').onclick=()=>{referee=!referee;};
 dojo.beforeRender=()=>{
+  if(dojo.highlightState&&!referee)return; // Use the actual game's replay camera.
   // Isolate the official while reviewing either flag: the players otherwise
   // stand between this camera and the chief referee and conceal the sleeves.
   dojo.player.root.visible=!referee;dojo.ai.root.visible=!referee;

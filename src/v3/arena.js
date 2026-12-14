@@ -32,8 +32,8 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
     const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}));scene.add(m);return m;
   };
-  text('2027 세계선수권대회','국가대표 선발전  /  NATIONAL TEAM SELECTION',9,2.05,'#eee5d1','#132a3b').position.set(0,4.5,-8.99);
-  for(const x of [-8.3,8.3])text('국가대표 선발전','2027 WORLD CHAMPIONSHIP TRIALS',3.2,.8,'#263c4b','#e5e5d9').position.set(x,1,-6.35);
+  text('World Kendo Championships','2027 WKC',9,2.05,'#eee5d1','#132a3b').position.set(0,4.5,-8.99);
+  for(const x of [-8.3,8.3])text('2027 WKC','World Kendo Championships',3.2,.8,'#263c4b','#e5e5d9').position.set(x,1,-6.35);
   // Low bleachers and repeated seats add depth without a heavy crowd simulation.
   const seatMaterial=material('#314c60'),seatGeometry=new T.BoxGeometry(.48,.10,.44),backGeometry=new T.BoxGeometry(.48,.43,.07);
   const stands=new T.Group();stands.name='arena-stands';scene.add(stands);
@@ -49,5 +49,5 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   text('경기 운영본부','COMPETITION CONTROL',3.2,.55,'#e8e5d7','#132a3b').position.set(0,.49,-4.99);
   box(2.5,.09,.6,timber,9,.48,-3.5);for(const x of [8.05,9.95])box(.07,.45,.45,metal,x,.23,-3.5);
   const bamboo=material('#b99a62');for(let i=0;i<5;i++){const s=new T.Mesh(new T.CylinderGeometry(.018,.018,1.65,10),bamboo);s.position.set(8.55+i*.18,1.32,-3.6);s.rotation.z=-.12;scene.add(s);}
-  const banner=text('2027','NATIONAL TEAM TRIALS',1.2,.30,'#d0c4a7','#294e70');banner.rotation.x=-Math.PI/2;banner.position.set(0,.012,4.05);
+  const banner=text('2027 WKC','World Kendo Championships',1.2,.30,'#d0c4a7','#294e70');banner.rotation.x=-Math.PI/2;banner.position.set(0,.012,4.05);
 }

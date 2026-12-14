@@ -2,6 +2,7 @@ import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attackMotion} from './motion.js';
+import {replayActors} from './v3/replay-pose.js';
 import {installGameCharacters} from './v3/game-characters.js';
 import {buildHumanReferees} from './v3/referees.js';
 import {buildCompetitionArena} from './v3/arena.js';
@@ -281,10 +282,7 @@ export class Dojo {
     let playerState=match.player,aiState=match.ai,replayFocus=null;
     if(this.highlightState){
       const h=this.highlightState;h.elapsed+=dt*.32;h.life-=dt;
-      const actor=h.player?{...match.player}:{...match.ai};const defender=h.player?{...match.ai}:{...match.player};
-      const wind=strikeWind(h.zone,h.player,match.level),travel=attackTravel(h.elapsed,wind,h.zone);
-      actor.x=(h.startX??actor.x)+(h.player?1:-1)*travel;actor.state='attack';actor.zone=h.zone;actor.elapsed=h.elapsed;actor.velocity=0;
-      defender.x=h.opponentX??defender.x;defender.state='idle';defender.velocity=0;
+      const {actor,defender,wind}=replayActors(h,match.player,match.ai,match.level,h.elapsed);
       if(h.player){playerState=actor;aiState=defender;}else{aiState=actor;playerState=defender;}
       replayFocus=V(defender.x,h.zone==='men'?1.85:h.zone==='kote'?1.28:1.12,0);
       if(!h.impactPlayed&&h.elapsed>=wind){h.impactPlayed=true;this.pendingImpacts.push({player:h.player,zone:h.zone,delay:0});}
@@ -416,7 +414,7 @@ class Fighter {
     let hand=restHand.clone(),tip=restTip.clone(),lean=0,lunge=0,twist=0,sink=0,frontLift=0,backLift=0,frontOffset=0,backOffset=0;
     const breath=Math.sin(time*2.7+(player?0:2))*.007;
     if(f.state==='attack'){
-      ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter));
+      ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter,!!f.training));
       if(f.training){
         // Suburi is upright forward/back footwork, not a match flying entry.
         lean=.018;lunge=0;twist=0;sink=0;frontLift=0;backLift=0;

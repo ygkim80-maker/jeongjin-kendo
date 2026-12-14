@@ -15,6 +15,7 @@ function candidate(){
 test('complete game cage keeps the candidate connected and finite through every attack and counter',()=>{
   const source=candidate(),rig=createGameRig(source),p=rig.mesh.geometry.getAttribute('position'),v=new Vector3();
   assert.equal(rig.mesh.skeleton.bones.length,19);
+  assert.ok(rig.diagnostics().removedHandleTriangles>0,'remove the source skinned handle instead of drawing it over the rigid shinai');
   const gloveVertices=[];
   for(let i=0;i<p.count;i++)if(p.getZ(i)>.205&&Math.abs(p.getX(i)+.02)<.13&&p.getY(i)>-.01&&p.getY(i)<.27)gloveVertices.push(i);
   assert.ok(gloveVertices.length>20,'actual glove geometry must be included');

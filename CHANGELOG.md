@@ -5,7 +5,8 @@
 - Carry momentum through contact using a nonzero starting slope on the shared forward/lateral finish curve. Keep the forward grip and torso drive through early run-out instead of restoring the idle arms while the body glides away. Existing foot-controller code and waist swing direction definitions are unchanged; training retains its shorter recovery.
 - Remove residual source handle triangles that could deform beside the real rigid shinai. Reconstruct replay contact positions from the recorded attack instead of stale live fighter fields. Add an actual highlight replay control to the action reviewer for regression checks.
 - Replace main, side and floor selection-trial signage with the requested `World Kendo Championships` / `2027 WKC` labels. This is user-directed game scenery, not an assertion of official event affiliation.
-- Validation: 27 automated tests including momentum, committed grip, source-handle removal, replay isolation and previous feature preservation; production build. Visual quality is assessed separately in the public application.
+- Give `1` body-check its own highlighted/touch button instead of lighting wrist/do defense. Existing boundary-shove rules and F1 intro return remain unchanged; the preservation test permits only these exact UI edits.
+- Validation: 28 automated tests including momentum, committed grip, source-handle removal, replay isolation, boundary shove and previous feature preservation; production build. Visual quality is assessed separately in the public application.
 
 ## 정진 v2.0.4 — 2026-12-14
 

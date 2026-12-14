@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.0.4 — 2026-12-14
+
+- Replace the outward elbow pole with a forward folding, shoulder-to-grip constrained elbow solve. Keep both hands on the common handle through overhead actions.
+- Make the men preparation compact and make men/small-men/kote/hiki-men hand height descend monotonically after preparation. Retain the separate do/gyaku-do/kaeshi-do arcs and existing contact timing.
+- Stop filtering the already sampled attack hand/tip a second time in the renderer; the displayed blade now follows the attack key directly instead of lagging its contact pose.
+- Retain the v2.0.3 attached tare/name panels, v2.0.2 feet/finish, human officials and original rule/input preservation. Validation: 25 tests including overhead downswing and inward elbow constraints, plus production build. Visual review remains separate from these numeric checks.
+
 ## 정진 v2.0.3 — 2026-12-13
 
 - Hide the old procedural model's duplicate name plane while continuing to share its live name material. Move the replacement name panel and side tare flaps back onto the hakama front instead of leaving black plates suspended ahead of the waist. No action, rule or input changes.

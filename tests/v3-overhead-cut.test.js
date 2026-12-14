@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {attackMotion} from '../src/motion.js';
+import {strikeWind} from '../src/engine.js';
+import {solveKendoElbow} from '../src/v3/kendo-arm.js';
+
+test('overhead cuts raise once, then lower both hands along the central cutting plane without an extra upward loop',()=>{
+  const restHand=new Vector3(0,1.19,.38),restTip=new Vector3(0,1.64,1.42);
+  for(const zone of ['men','smallMen','kote','hikiMen'])for(const player of [true,false]){
+    const wind=strikeWind(zone,player,3),start=Math.max(.035,wind-.11);
+    let previous=Infinity;
+    for(let i=0;i<=100;i++){
+      const pose=attackMotion(zone,start+(wind-start)*i/100,wind,restHand,restTip);
+      assert.ok(pose.hand.y<=previous+1e-8,`${zone}: hands rose again during the downswing`);
+      assert.ok(Math.abs(pose.hand.x)<.03,`${zone}: grip leaves the central plane`);
+      for(const side of [-1,1]){
+        const shoulder=new Vector3(side*.26,.39,.01),wrist=pose.hand.clone().add(new Vector3(0,-.945,0));
+        const e=solveKendoElbow(shoulder,wrist);
+        assert.ok(e.x>=Math.min(shoulder.x,wrist.x)-1e-8&&e.x<=Math.max(shoulder.x,wrist.x)+1e-8,'elbow must not flare outside the shoulder and wrist');
+        assert.ok(e.toArray().every(Number.isFinite));
+      }
+      previous=pose.hand.y;
+    }
+  }
+});

@@ -17,11 +17,10 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false){
   const parryHand=v(-.04,2.06,.24),parryDir=v(.58,.31,.75).normalize();
   const chamber=v(0,1.98,.08),hit=v(0,1.70,.68);
   let theta0=-.58,theta1=1.37,yaw0=0,yaw1=0;
-  // Big men: both hands rise together just above the forehead while the
-  // shinai folds clearly behind the helmet.  A near-vertical blade here made
-  // the elbows circle like a butterfly stroke; the deeper rear angle keeps
-  // the preparation on one compact cutting plane.
-  if(zone==='men'){chamber.set(0,2.04,.17);hit.set(0,1.73,.82);theta0=-.94;theta1=1.43;}
+  // Big men: raise the common grip above the forehead, with a restrained
+  // backward blade angle, then descend on the central plane. Do not send the
+  // wrists around the helmet in an oversized backstroke.
+  if(zone==='men'){chamber.set(0,2.02,.20);hit.set(0,1.73,.82);theta0=-.42;theta1=1.43;}
   // Kote is a compact wrist cut: the hands rise only to eye level, the tip
   // folds a little behind the men, and both wrists snap down on one plane.
   // This must not borrow the large circular preparation used by big men.
@@ -63,8 +62,9 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false){
     // shinai across the target rather than dropping it straight down.
     const menCut=zone==='men';
     const koteCut=zone==='kote';
-    const c1=chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:menCut?.035:koteCut?.025:.12,menCut?.13:koteCut?.10:.24));
-    const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:menCut?.10:koteCut?.055:.17,menCut?-.035:koteCut?.015:-.09));
+    const verticalCut=!waistArc&&['men','smallMen','kote','hikiMen'].includes(zone);
+    const c1=chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
+    const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
     const angular=Math.pow(t,1.55);

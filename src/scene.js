@@ -452,7 +452,9 @@ class Fighter {
       const t=Math.exp(-f.elapsed*4);lean=-.13*t;hand.y-=t*.1;tip.y-=t*.2;
     }
     if(pointWait>0&&f.state==='attack'&&f.elapsed>wind+TIMING.recovery){hand=restHand;tip=restTip;lean=0;lunge=0;}
-    const blend=1-Math.exp(-dt*(f.state==='attack'?40:16));
+    // attackMotion is already a continuous sampled trajectory. Filtering its
+    // hand and tip again delayed the visible blade beyond the contact key.
+    const blend=f.state==='attack'?1:1-Math.exp(-dt*16);
     this.pose.hand.lerp(hand,blend);this.pose.tip.lerp(tip,blend);this.pose.lean=mix(this.pose.lean,lean,blend);this.pose.lunge=mix(this.pose.lunge,lunge,blend);
     for(const [name,value] of Object.entries({twist,sink,frontLift,backLift,frontOffset,backOffset}))this.pose[name]=mix(this.pose[name],value,blend);
     this.body.position.y=breath+this.pose.sink+(f.state==='attack'&&!f.training?attackWeight(f.elapsed,wind,f.zone):0);this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;

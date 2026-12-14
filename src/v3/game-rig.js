@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {planShinaiRepair} from './shinai-repair.js';
+import {solveKendoElbow} from './kendo-arm.js';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0);
 const smooth=x=>{x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
@@ -134,19 +135,13 @@ export function createGameRig(source,{white=false}={}){
     const d=b.clone().sub(a),length=d.length(),restLength=restA.distanceTo(restB);
     setWorld(node,transform(a,new T.Quaternion().setFromUnitVectors(Y,d.normalize()),V(1,length/restLength,1)));
   }
-  function elbow(s,w,sign){
-    const direction=w.clone().sub(s),distance=direction.length();direction.normalize();
-    const pole=V(sign*.7,-.8,-.2);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
-    const reach=Math.max(.30,distance*.53),height=Math.sqrt(Math.max(.004,reach*reach-distance*distance*.25));
-    return s.clone().lerp(w,.5).addScaledVector(pole,height);
-  }
   function update({hand,tip,feet,footRotation=new T.Quaternion(),lowerRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
     world[0]=new T.Matrix4();setWorld(pelvis,transform(pelvis.p,lowerRotation));setWorld(chest,rest[chest.id]);
     setWorld(head,transform(head.p,headRotation));
     const direction=tip.clone().sub(hand).normalize(),rotation=new T.Quaternion().setFromUnitVectors(Y,direction);
     setWorld(grip,transform(hand,rotation));
     for(let i=0;i<2;i++){
-      const a=arms[i],w=hand.clone().addScaledVector(direction,i*.19),e=elbow(a.s,w,a.sign);
+      const a=arms[i],w=hand.clone().addScaledVector(direction,i*.19),e=solveKendoElbow(a.s,w);
       fit(a.upper,a.s,e,a.s,a.e);fit(a.lower,e,w,a.e,a.w);setWorld(a.hand,transform(w,rotation));
       const l=legs[i],ankle=feet[i],knee=l.h.clone().lerp(ankle,.5);knee.z+=.018;
       fit(l.upper,l.h,knee,l.h,l.k);fit(l.lower,knee,ankle,l.k,l.a);setWorld(l.foot,transform(ankle,footRotation));

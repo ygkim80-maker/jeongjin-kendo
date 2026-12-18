@@ -35,15 +35,18 @@ export class Match {
   get inRange(){return this.distance>=1.25&&this.distance<=2.65;}
   event(type,extra={}){this.events.push({type,...extra});}
   drain(){const e=this.events;this.events=[];return e;}
-  engageTsuba(){
-    if(this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=1.36)return false;
+  engageTsuba(maxDistance=1.36){
+    if(this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=maxDistance)return false;
     this.tsubaFight=true;this.clinchTime=0;
     // E는 근접 중인 상대의 예약 공격보다 우선한다. 코등이가 닿는
     // 간격을 고정해 몸통이 겹쳐 보이지 않게 한다.
     const center=(this.player.x+this.ai.x)/2;
-    this.player.x=center-.59;this.ai.x=center+.59;
-    Object.assign(this.player,{state:'clinch',elapsed:0,velocity:0,clinch:true});
-    Object.assign(this.ai,{state:'clinch',elapsed:0,velocity:0,clinch:true});
+    if(maxDistance===1.36){
+      this.player.x=center-.59;this.ai.x=center+.59;
+    }
+    for(const fighter of [this.player,this.ai]){
+      Object.assign(fighter,{state:'clinch',elapsed:0,velocity:0,clinch:true,contactX:null,contactGap:null});
+    }
     this.event('tsuba');return true;
   }
   beginCeremony(call='시작'){
@@ -229,6 +232,8 @@ export class Match {
       // crossed guards.  A short exchange is followed by three clear steps
       // back before either side can attack again.
       const drive=Math.sin(this.clock*10)*.16;
+      const closing=Math.min(Math.max(0,(this.distance-1.18)/2),dt*3);
+      p.x+=closing;a.x-=closing;
       p.state=a.state='clinch';p.clinch=a.clinch=true;
       p.velocity=drive;a.velocity=-drive;
       p.force+=dt*.16;a.force+=dt*.16;
@@ -264,6 +269,13 @@ export class Match {
       a.velocity=speed;a.x=clamp(a.x+speed*dt,p.x+1.05,5.4);
       this.aiThink-=dt;
       if(this.aiThink<=0&&this.distance<2.55&&this.opening===0&&this.aiTactic!=='retreat'&&this.random()<clamp(.50+this.level*.045,.54,.94)){this.aiAttack();this.event('warning',{zone:a.zone});}
+    }
+    // Judge the exchange together before either fighter can score or start a pass.
+    if(p.state==='attack'&&a.state==='attack'&&!p.resolved&&!a.resolved
+      &&isPassingCut(p.zone)&&isPassingCut(a.zone)&&p.startDistance<=2.55&&a.startDistance<=2.55){
+      const playerTime=strikeWind(p.zone,true,this.level)-p.elapsed;
+      const aiTime=strikeWind(a.zone,false,this.level)-a.elapsed;
+      if(Math.min(playerTime,aiTime)<=0&&Math.abs(playerTime-aiTime)<=.06&&this.engageTsuba(2.35))return;
     }
     for(const [f,other,isPlayer] of [[p,a,true],[a,p,false]]){
       const wind=strikeWind(f.zone,isPlayer,this.level);

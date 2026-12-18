@@ -56,6 +56,10 @@ export async function installGameCharacters(dojo){
     for(const {fighter:f,rig,feet:ground} of adapters){
       const hand=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.hand.clone()));
       const tip=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.tip.clone()));
+      const blade=tip.clone().sub(hand);
+      rig.constrainGrip(hand,blade.clone().normalize());
+      tip.copy(hand).add(blade);
+      f.shinai.position.copy(f.body.worldToLocal(rig.mesh.localToWorld(hand.clone())));
       const feet=ground.update(f.root,f.frameState||{state:'idle',elapsed:0},f.frameWind||.24,dt).map(p=>rig.mesh.worldToLocal(p));
       const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
       const footRotation=inverse.multiply(f.root.getWorldQuaternion(new T.Quaternion()));

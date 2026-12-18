@@ -64,7 +64,7 @@ export function createGameRig(source,{white=false}={}){
     const upper=bone(`${i?'right':'left'}UpperArm`,chest.b,s,new T.Quaternion().setFromUnitVectors(Y,e.clone().sub(s).normalize()));
     const lower=bone(`${i?'right':'left'}Forearm`,upper.b,e,new T.Quaternion().setFromUnitVectors(Y,w.clone().sub(e).normalize()));
     const hand=bone(`${i?'right':'left'}Hand`,lower.b,w);
-    arms.push({sign,s,e,w,upper,lower,hand});
+    arms.push({sign,s,e,w,upper,lower,hand,lengths:[s.distanceTo(e),e.distanceTo(w)]});
   }
   const legs=[];
   for(const [i,sign] of [-1,1].entries()){
@@ -146,14 +146,27 @@ export function createGameRig(source,{white=false}={}){
     const d=b.clone().sub(a),length=d.length(),restLength=restA.distanceTo(restB);
     setWorld(node,transform(a,new T.Quaternion().setFromUnitVectors(Y,d.normalize()),V(1,length/restLength,1)));
   }
+  function constrainGrip(hand,direction){
+    // Both fists move with the same handle. Limit their common position
+    // before solving the elbows so the forearms never have to chase it.
+    for(let pass=0;pass<8;pass++)for(const [i,arm] of arms.entries()){
+      const reach=arm.lengths[0]+arm.lengths[1];
+      const offset=hand.clone().addScaledVector(direction,i*.19).sub(arm.s);
+      const distance=offset.length();
+      if(distance>reach)hand.addScaledVector(offset,reach/distance-1);
+    }
+    return hand;
+  }
   function update({hand,tip,feet,footRotation=new T.Quaternion(),lowerRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
     world[0]=new T.Matrix4();setWorld(pelvis,transform(pelvis.p,lowerRotation));setWorld(chest,rest[chest.id]);
     setWorld(head,transform(head.p,headRotation));
     const direction=tip.clone().sub(hand).normalize(),rotation=new T.Quaternion().setFromUnitVectors(Y,direction);
     setWorld(grip,transform(hand,rotation));
     for(let i=0;i<2;i++){
-      const a=arms[i],w=hand.clone().addScaledVector(direction,i*.19),e=solveKendoElbow(a.s,w);
-      fit(a.upper,a.s,e,a.s,a.e);fit(a.lower,e,w,a.e,a.w);setWorld(a.hand,transform(w,rotation));
+      const a=arms[i],w=hand.clone().addScaledVector(direction,i*.19),e=solveKendoElbow(a.s,w,a.lengths);
+      setWorld(a.upper,transform(a.s,new T.Quaternion().setFromUnitVectors(Y,e.clone().sub(a.s).normalize())));
+      setWorld(a.lower,transform(e,new T.Quaternion().setFromUnitVectors(Y,w.clone().sub(e).normalize())));
+      setWorld(a.hand,transform(w,rotation));
       const l=legs[i],ankle=feet[i],knee=l.h.clone().lerp(ankle,.5);knee.z+=.018;
       fit(l.upper,l.h,knee,l.h,l.k);fit(l.lower,knee,ankle,l.k,l.a);setWorld(l.foot,transform(ankle,footRotation));
       // Cloth hangs from the waist; it is not a second stretched shin bone.
@@ -169,5 +182,5 @@ export function createGameRig(source,{white=false}={}){
     for(let i=0;i<positions.count;i++){p.fromBufferAttribute(positions,i);const before=p.clone();mesh.applyBoneTransform(i,p);finite&&=p.toArray().every(Number.isFinite);maxDisplacement=Math.max(maxDisplacement,p.distanceTo(before));}
     return {finite,maxDisplacement,bones:bones.length,removedHandleTriangles:oldHandleFaces.size};
   }
-  return {mesh,hakama,update,diagnostics,sole,rear,front,legs,arms,grip};
+  return {mesh,hakama,update,constrainGrip,diagnostics,sole,rear,front,legs,arms,grip};
 }

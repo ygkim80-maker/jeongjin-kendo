@@ -27,6 +27,13 @@ test('complete game cage keeps the candidate connected and finite through every 
     for(let t=0;t<=wind+TIMING.recovery;t+=.035){
       const m=attackMotion(zone,t,wind,restHand,restTip,counter);
       const hand=m.hand.add(new Vector3(0,rig.sole,0)),tip=m.tip.add(new Vector3(0,rig.sole,0));
+      const blade=tip.clone().sub(hand),direction=blade.clone().normalize();
+      rig.constrainGrip(hand,direction);
+      tip.copy(hand).add(blade);
+      for(const [i,arm] of rig.arms.entries()){
+        const wrist=hand.clone().addScaledVector(direction,i*.19);
+        assert.ok(wrist.distanceTo(arm.s)<=arm.s.distanceTo(arm.e)+arm.e.distanceTo(arm.w)+.001,`${zone}: grip exceeds arm reach`);
+      }
       rig.update({hand,tip,feet:[new Vector3(-.14,rig.sole+.045,-.2),new Vector3(.14,rig.sole+.045,.23)]});
       const d=rig.diagnostics();assert.ok(d.finite,`${zone}/${t}`);assert.ok(d.maxDisplacement<3,`${zone} unbounded deformation`);
       const a=gloveVertices[0],b=gloveVertices[Math.floor(gloveVertices.length/2)];

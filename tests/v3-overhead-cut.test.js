@@ -5,6 +5,22 @@ import {attackMotion,preparationTime} from '../src/motion.js';
 import {strikeWind} from '../src/engine.js';
 import {solveKendoElbow} from '../src/v3/kendo-arm.js';
 
+test('head cuts carry their contact blade angle through the run-out without a second wrist bend',()=>{
+  const hand=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
+  for(const zone of ['men','smallMen'])for(const player of [true,false]){
+    const wind=strikeWind(zone,player,3);
+    const direction=elapsed=>{
+      const pose=attackMotion(zone,elapsed,wind,hand,tip);
+      return pose.tip.sub(pose.hand).normalize();
+    };
+    const contact=direction(wind);
+    assert.ok(direction(wind-.0001).distanceTo(contact)<.0001);
+    for(const offset of [.01,.04,.075,.18,.24]){
+      assert.ok(direction(wind+offset).distanceTo(contact)<1e-8,zone);
+    }
+  }
+});
+
 test('overhead cuts raise once, then lower both hands along the central cutting plane without an extra upward loop',()=>{
   const restHand=new Vector3(0,1.19,.38),restTip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen','kote','hikiMen'])for(const player of [true,false]){

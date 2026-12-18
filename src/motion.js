@@ -59,7 +59,9 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
   const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
   const follow=hit.clone().add(v(waist?.05*cutSign:0,zone==='tsuki'?-.025:-.10,.035));
-  const followDir=blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));
+  // The head cut finishes its rotation at contact. Carry that angle into
+  // the run-out instead of adding another wrist bend after the strike.
+  const followDir=headCut?contactDir:blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));
   let hand,dir;
   if(counter&&e<parryDuration){hand=parryHand.clone();dir=parryDir.clone();}
   else if(e<prepDuration){const start=counter?parryHand:restHand.clone(),startDir=counter?parryDir:restDir.clone(),remaining=Math.max(.001,prepDuration-parryDuration),t=ease(counter?(e-parryDuration)/remaining:e/prepDuration);hand=start.lerp(chamber,t);dir=startDir.lerp(chamberDir,t).normalize();}
@@ -75,7 +77,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
-    const angular=headCut?t*t*(2-t):Math.pow(t,1.55);
+    const angular=headCut?t*t*t*(4-3*t):Math.pow(t,1.55);
     if(waistArc){
       // Route the tip around the crown/shoulder before it reaches the torso.
       // Two angular legs produce a visible rotation instead of a diagonal chop.

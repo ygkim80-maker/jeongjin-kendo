@@ -28,13 +28,13 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   // Big men: raise the common grip above the forehead, with a restrained
   // backward blade angle, then descend on the central plane. Do not send the
   // wrists around the helmet in an oversized backstroke.
-  if(zone==='men'){chamber.set(0,2.02,.20);hit.set(0,1.73,.82);theta0=-.42;theta1=1.43;}
+  if(zone==='men'){chamber.set(0,2.02,.20);hit.set(0,1.65,.82);theta0=-.42;theta1=1.36;}
   // Kote is a compact wrist cut: the hands rise only to eye level, the tip
   // folds a little behind the men, and both wrists snap down on one plane.
   // This must not borrow the large circular preparation used by big men.
   if(zone==='kote'){chamber.set(.01,1.86,.27);hit.set(.025,1.29,.76);theta0=-.43;theta1=1.53;}
   // Small men keeps the same flying entry, but the shinai rises only briefly instead of a full overhead chamber.
-  if(zone==='smallMen'){chamber.set(0,1.94,.26);hit.set(0,1.80,.84);theta0=-.16;theta1=1.39;}
+  if(zone==='smallMen'){chamber.set(0,1.94,.26);hit.set(0,1.71,.84);theta0=-.16;theta1=1.31;}
   if(zone==='hikiMen'){chamber.set(0,1.85,.19);hit.set(0,1.68,.66);theta0=-.48;theta1=1.34;}
   // Waist cuts are not downward men cuts.  The hands load beside and just
   // above the helmet, then cross the torso while the blade turns through a
@@ -75,9 +75,9 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const verticalCut=!waistArc&&['men','smallMen','kote','hikiMen'].includes(zone);
     const c1=headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
     const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
+    if(headCut)c2.y=hit.y;
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
-    const angular=headCut?t*t*t*(4-3*t):Math.pow(t,1.55);
     if(waistArc){
       // Route the tip around the crown/shoulder before it reaches the torso.
       // Two angular legs produce a visible rotation instead of a diagonal chop.
@@ -85,7 +85,12 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
       const split=zone==='gyakuDo'?.36:.46,midYaw=zone==='gyakuDo'?0:1.15*turn;
       if(t<split){const q=ease(t/split);dir=blade(mix(theta0,midTheta,q),mix(yaw0,midYaw,q));}
       else{const q=ease((t-split)/(1-split));dir=blade(mix(midTheta,theta1,q),mix(midYaw,yaw1,q));}
-    }else dir=blade(mix(theta0,theta1,angular),mix(yaw0,yaw1,t));
+    }else{
+      // Lower the handle and rotate the blade on the same beat. Derive
+      // rotation from the actual grip drop so it cannot lead the hands.
+      const drop=headCut?(chamber.y-hand.y)/(chamber.y-hit.y):Math.pow(t,1.55);
+      dir=blade(mix(theta0,theta1,drop),mix(yaw0,yaw1,t));
+    }
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
   else{const returnStart=passing?.24:followDuration,returnDuration=passing?.34:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
   const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);

@@ -1,5 +1,10 @@
 # Release history
 
+## 정진 v2.1.1
+
+- Refine big and small men timing from the supplied head-strike montage. Join the lift and downswing without an abrupt hand-direction change, align torso commitment with the downswing, and retain the contact key and late follow-through.
+- Use the same preparation key in the game and motion reviewer.
+
 ## 정진 v2.1.0 — 2026-12-14
 
 - Expose 3/5-member team selection in the intro and preserve the exact senpo/chuken/taisho and senpo/second/chuken/fukusho/taisho roster orders. Retain saved team sizes and the existing bout/scoring engine.

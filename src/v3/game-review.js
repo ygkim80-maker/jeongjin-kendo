@@ -1,6 +1,7 @@
 import {Dojo} from '../scene.js';
 import {Match,strikeWind,TIMING} from '../engine.js';
 import {attackTravel,isPassingCut} from '../footwork.js';
+import {preparationTime} from '../motion.js';
 const $=id=>document.getElementById(id),dojo=new Dojo($('scene')),match=new Match(()=>.99);
 let playing=true,slow=false,time=0,last=0,view=0,referee=false,whiteFlag=false,frames=0,samples=0,milliseconds=0;
 const flagButton=document.createElement('button');flagButton.textContent='홍기 판정';document.querySelector('header').append(flagButton);
@@ -20,7 +21,7 @@ $('toggle').onclick=()=>{playing=!playing;$('toggle').textContent=playing?'일�
 $('slow').onclick=()=>{slow=!slow;$('slow').textContent=slow?'속도 0.25×':'속도 1×';};
 function seek(t){playing=false;time=t;dojo.highlightState=null;$('toggle').textContent='재생';dojo.player.plantedFeet=null;dojo.player.plantPhase=-1;}
 $('time').oninput=()=>seek(Number($('time').value)*duration());
-$('chamber').onclick=()=>seek(Math.max(.01,wind()-.112));
+$('chamber').onclick=()=>seek(preparationTime(zone(),wind()));
 $('contact').onclick=()=>seek(wind());
 $('side').onclick=()=>{view=(view+1)%3;referee=false;};
 $('referee').onclick=()=>{referee=!referee;};

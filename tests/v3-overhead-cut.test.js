@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
-import {attackMotion} from '../src/motion.js';
+import {attackMotion,preparationTime} from '../src/motion.js';
 import {strikeWind} from '../src/engine.js';
 import {solveKendoElbow} from '../src/v3/kendo-arm.js';
 
 test('overhead cuts raise once, then lower both hands along the central cutting plane without an extra upward loop',()=>{
   const restHand=new Vector3(0,1.19,.38),restTip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen','kote','hikiMen'])for(const player of [true,false]){
-    const wind=strikeWind(zone,player,3),start=Math.max(.035,wind-.11);
+    const wind=strikeWind(zone,player,3),start=preparationTime(zone,wind);
     let previous=Infinity;
     for(let i=0;i<=100;i++){
       const pose=attackMotion(zone,start+(wind-start)*i/100,wind,restHand,restTip);

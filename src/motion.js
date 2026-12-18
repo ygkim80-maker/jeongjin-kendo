@@ -5,10 +5,18 @@ const v=(x,y,z)=>new Vector3(x,y,z);
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 function bezier(a,b,c,d,t){const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);}
+export function preparationTime(zone,wind){
+  if(zone==='men')return wind*.55;
+  if(zone==='smallMen')return wind*.42;
+  return Math.max(.035,wind-.11);
+}
+
 /** Shared continuous action timeline. Blade direction follows an arc, never a lerped tip. */
 export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training=false){
   const restDir=restTip.clone().sub(restHand).normalize();
-  const prepDuration=Math.max(.035,wind-.11),swingDuration=wind-prepDuration,followDuration=.075;
+  const headCut=!counter&&(zone==='men'||zone==='smallMen');
+  const prepDuration=preparationTime(counter?'do':zone,wind);
+  const swingDuration=wind-prepDuration,followDuration=.075;
   // A kaeshi-do starts in the exact high men guard the player was using.
   // Keeping it for a few frames makes the deflection read before the turn.
   const parryDuration=counter?Math.min(.075,prepDuration*.62):0;
@@ -63,11 +71,11 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const menCut=zone==='men';
     const koteCut=zone==='kote';
     const verticalCut=!waistArc&&['men','smallMen','kote','hikiMen'].includes(zone);
-    const c1=chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
+    const c1=headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
     const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
-    const angular=Math.pow(t,1.55);
+    const angular=headCut?t*t*(2-t):Math.pow(t,1.55);
     if(waistArc){
       // Route the tip around the crown/shoulder before it reaches the torso.
       // Two angular legs produce a visible rotation instead of a diagonal chop.
@@ -78,7 +86,8 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     }else dir=blade(mix(theta0,theta1,angular),mix(yaw0,yaw1,t));
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
   else{const returnStart=passing?.24:followDuration,returnDuration=passing?.34:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
-  const drive=ease((e-(wind-.135))/.135),release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
+  const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);
+  const release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
   const prep=ease(e/prepDuration)*(1-drive),weight=drive*(1-release);
   const flight=clamp((e-(wind-.135))/.135,0,1);
   const feet=attackFeet(e,wind,zone);

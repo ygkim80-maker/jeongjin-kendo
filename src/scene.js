@@ -281,7 +281,7 @@ export class Dojo {
   render(match,dt,active=true){
     let playerState=match.player,aiState=match.ai,replayFocus=null;
     if(this.highlightState){
-      const h=this.highlightState;h.elapsed+=dt*.32;h.life-=dt;
+      const h=this.highlightState;if(!h.paused){h.elapsed+=dt*.32;h.life-=dt;}
       const {actor,defender,wind}=replayActors(h,match.player,match.ai,match.level,h.elapsed);
       if(h.player){playerState=actor;aiState=defender;}else{aiState=actor;playerState=defender;}
       replayFocus=V(defender.x,h.zone==='men'?1.85:h.zone==='kote'?1.28:1.12,0);

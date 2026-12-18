@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.0 — 2026-12-14
+
+- Expose 3/5-member team selection in the intro and preserve the exact senpo/chuken/taisho and senpo/second/chuken/fukusho/taisho roster orders. Retain saved team sizes and the existing bout/scoring engine.
+- Add game-format eight-country individual and team knockout tournaments with country selection, visible quarterfinal/semifinal/final brackets, next-round play, explicit automatic results for other matches, draw replays and final champion results. This is a fictional game draw, not official WKC results/rules.
+- Preserve all v2.0.5 drive, replay, body-check/F1, WKC signage and previous model changes. Keep the last point's counter flag when replaying kaeshi-do; provide a replay contact-freeze control for visual checks.
+- The supplied kaeshi-do video confirms the existing men-guard → A counter workflow. See reference notes; this is not a claim that current motion reproduces that athlete exactly.
+
 ## 정진 v2.0.5 — 2026-12-14
 
 - Carry momentum through contact using a nonzero starting slope on the shared forward/lateral finish curve. Keep the forward grip and torso drive through early run-out instead of restoring the idle arms while the body glides away. Existing foot-controller code and waist swing direction definitions are unchanged; training retains its shorter recovery.

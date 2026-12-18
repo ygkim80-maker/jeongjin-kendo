@@ -1,0 +1,14 @@
+.competition-options{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0;color:#d9d9c5}
+.competition-options .rule-choice{width:100%!important;margin:0!important;font-size:12px}
+.competition-options select{width:100%;padding:10px!important;font-size:14px!important;min-height:42px;background:#192b2c;color:#e8e8dd;border:1px solid #7e8870}
+.competition-options [hidden],.competition-hud[hidden],.pause-card button[hidden]{display:none!important}
+.competition-order{grid-column:1/-1;margin:0;font-size:12px;color:#c7c8b2}
+.competition-options>.secondary{grid-column:1/-1;padding:10px;font-size:12px}
+.intro{max-height:calc(100% - 24px);overflow-y:auto;scrollbar-width:thin;padding-right:6px}
+.competition-hud{max-width:240px;white-space:normal;line-height:1.3;color:#e3d3a7}
+.competition-bracket{width:min(960px,92vw);max-width:960px;max-height:86dvh;overflow:auto;background:#132431;color:#e5e4d6;border-color:#7e8870}
+.competition-bracket h2{margin-top:8px;font-size:24px}.competition-bracket>p{color:#c4c7b5;font-size:13px}
+.bracket-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:18px;align-items:center}
+.bracket-grid h3{color:#d8c698;font-size:16px}.bracket-match{background:#203440;border:1px solid #536b73;border-radius:5px;padding:10px;margin:14px 0;line-height:1.6}
+.bracket-match p{margin:3px 0;font-size:13px}.bracket-match p[data-player]{border-left:2px solid #a1bbce;padding-left:7px}.bracket-match small{font-size:10px;color:#abb6b8}.bracket-winner{color:#f0d89c;font-weight:700}
+@media(max-width:650px){.competition-options{gap:8px}.competition-hud{font-size:9px;max-width:140px}.bracket-grid{grid-template-columns:1fr}.competition-bracket{padding:20px}.competition-options select{font-size:12px!important}.intro{margin-top:0!important}}

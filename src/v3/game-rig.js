@@ -104,11 +104,17 @@ export function createGameRig(source,{white=false}={}){
       const glove=smooth((p.z-.15)/.055)*(1-smooth((Math.abs(p.x+.02)-.13)/.065))*smooth((p.y+.055)/.045)*(1-smooth((p.y-.27)/.06));
       const hand=Math.max(shaft,glove)*trunk;
       add(head.id,helmet);add(grip.id,hand);
-      const remaining=1-hand;
-      add(chest.id,(trunk-arm)*remaining);
+      // The cuff bridges the grip and forearm. Chest weights here pin part
+      // of the same cuff to the torso when the hand moves forward.
+      const cuff=smooth(nearest.l.t)* (1-smooth((nearest.l.distance-.075)/.10));
       const elbowBlend=nearest.l.distance<nearest.u.distance?smooth(nearest.l.t):0;
-      add(nearest.a.upper.id,arm*(1-elbowBlend)*remaining);
-      add(nearest.a.lower.id,arm*elbowBlend*remaining);
+      const remaining=trunk-hand;
+      const armShare=trunk>0?arm/trunk:0;
+      const forearmShare=Math.max(armShare*elbowBlend,cuff);
+      const upperShare=Math.min(armShare*(1-elbowBlend),1-forearmShare);
+      add(chest.id,remaining*(1-upperShare-forearmShare));
+      add(nearest.a.upper.id,remaining*upperShare);
+      add(nearest.a.lower.id,remaining*forearmShare);
     }
     const top=[...blend].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((s,v)=>s+v[1],0)||1;
     for(let k=0;k<4;k++){ids.push(top[k]?.[0]||0);weights.push((top[k]?.[1]||0)/sum);}

@@ -17,6 +17,9 @@ test('head cuts carry their contact blade angle through the run-out without a se
     assert.ok(direction(wind-.0001).distanceTo(contact)<.0001);
     for(const offset of [.01,.04,.075,.18,.24]){
       assert.ok(direction(wind+offset).distanceTo(contact)<1e-8,zone);
+      const contactHand=attackMotion(zone,wind,wind,hand,tip).hand;
+      const after=attackMotion(zone,wind+offset,wind,hand,tip).hand;
+      assert.ok(Math.abs(after.y-contactHand.y)<1e-8,`${zone}: no second grip drop after contact`);
     }
   }
 });

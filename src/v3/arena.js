@@ -13,12 +13,12 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   for(const z of [-3.5,3.5])box(13,.008,.075,ivory,0,.007,z);
   box(.48,.008,.035,ivory,0,.008,0);box(.035,.008,.48,ivory,0,.008,0);
   for(const x of [-2.15,2.15])box(.035,.008,.4,ivory,x,.008,0);
-  box(28,7,.25,wall,0,3.5,-9.5);
+  box(28,7,.25,wall,0,3.5,-11.5);
   for(const x of [-13.8,13.8])box(.25,7,25,wall,x,3.5,0);
-  box(25,1.1,.15,navy,0,.55,-9.27);
+  box(25,1.1,.15,navy,0,.55,-11.27);
   // Timber acoustic slats and the recessed charcoal centre wall frame the court.
-  box(9.4,4.7,.20,navy,0,3.7,-9.14);
-  for(let x=-12.6;x<13;x+=.44)if(Math.abs(x)>4.8)box(.10,4.3,.12,timber,x,3.7,-9.2);
+  box(9.4,3,.20,navy,0,4.8,-11.24);
+  for(let x=-12.6;x<13;x+=.44)if(Math.abs(x)>4.8)box(.10,4.3,.12,timber,x,3.7,-11.2);
   const glow=new T.MeshBasicMaterial({color:'#f5e5c5'});
   for(const x of [-12,-8,-4,0,4,8,12]){
     box(.13,.25,22,metal,x,6.7,0);
@@ -32,18 +32,39 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
     const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}));scene.add(m);return m;
   };
-  text('World Kendo Championships','2027 WKC',9,2.05,'#eee5d1','#132a3b').position.set(0,4.5,-8.99);
+  text('World Kendo Championships','2027 WKC',9,2.05,'#eee5d1','#132a3b').position.set(0,4.7,-11.09);
   for(const x of [-8.3,8.3])text('2027 WKC','World Kendo Championships',3.2,.8,'#263c4b','#e5e5d9').position.set(x,1,-6.35);
   // Low bleachers and repeated seats add depth without a heavy crowd simulation.
   const seatMaterial=material('#314c60'),seatGeometry=new T.BoxGeometry(.48,.10,.44),backGeometry=new T.BoxGeometry(.48,.43,.07);
   const stands=new T.Group();stands.name='arena-stands';scene.add(stands);
-  const seats=new T.InstancedMesh(seatGeometry,seatMaterial,66),backs=new T.InstancedMesh(backGeometry,seatMaterial,66),matrix=new T.Matrix4();
-  let index=0;for(let row=0;row<3;row++)for(let col=0;col<22;col++){
-    const x=(col-10.5)*.78,y=.48+row*.43,z=-6.5-row*.85;
-    matrix.makeTranslation(x,y,z);seats.setMatrixAt(index,matrix);matrix.makeTranslation(x,y+.22,z-.20);backs.setMatrixAt(index,matrix);index++;
+  const seats=new T.InstancedMesh(seatGeometry,seatMaterial,100),backs=new T.InstancedMesh(backGeometry,seatMaterial,100),matrix=new T.Matrix4();
+  let index=0;
+  for(let row=0;row<5;row++)for(let col=0;col<22;col++){
+    if(col===5||col===16)continue;
+    const x=(col-10.5)*.86,y=.50+row*.46,z=-6.5-row*.96;
+    const color=new T.Color((row+Math.floor(col/5))%2?'#aec9d9':'#d3dce3');
+    matrix.makeTranslation(x,y,z);seats.setMatrixAt(index,matrix);matrix.makeTranslation(x,y+.22,z-.20);backs.setMatrixAt(index,matrix);
+    seats.setColorAt(index,color);backs.setColorAt(index,color);index++;
   }
   seats.receiveShadow=backs.receiveShadow=true;stands.add(seats,backs);
-  for(let row=0;row<3;row++)box(19,.30,.85,timber,0,.16+row*.43,-6.65-row*.85);
+  for(let row=0;row<5;row++){
+    const z=-6.65-row*.96,y=row*.46;
+    box(19,y+.42,.96,navy,0,(y+.42)/2,z);
+    for(const x of [-4.73,4.73]){
+      box(.78,.13,.48,wall,x,y+.28,z+.24);
+      box(.78,.12,.48,wall,x,y+.36,z-.24);
+      box(.045,.83,.045,metal,x+.40,y+.78,z+.22);
+    }
+  }
+  for(const x of [-4.33,5.13]){
+    const rail=box(.045,.045,4.32,metal,x,2.08,-8.35);
+    rail.rotation.x=.447;
+  }
+  for(const x of [-11.2,11.2]){
+    box(2.3,2.75,.22,metal,x,1.375,-11.30);
+    box(1.84,2.30,.07,navy,x,1.15,-11.16);
+    box(.70,.16,.05,glow,x,2.9,-11.15).castShadow=false;
+  }
   // Officials' desk, barrier and an equipment station outside the match boundary.
   box(3.5,.09,.70,timber,0,.80,-5.38);for(const x of [-1.5,1.5])box(.08,.76,.54,metal,x,.38,-5.38);
   text('경기 운영본부','COMPETITION CONTROL',3.2,.55,'#e8e5d7','#132a3b').position.set(0,.49,-4.99);

@@ -3,6 +3,7 @@ import './intro-training.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
 import {Dojo} from './scene.js';
 import {installCompetitionUI} from './competition-ui.js';
+import {teamOrder} from './competition.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(sessionStorage.getItem('jeongjin-sw-reloaded')==='20261208-v2.1.1')return;
@@ -136,7 +137,9 @@ function events(){for(const e of match.drain()){
   if(e.type==='end'){
     const record={at:new Date().toISOString(),team:match.team,winner:e.winner,player:match.team?match.teamScore.player:match.player.score,opponent:match.team?match.teamScore.ai:match.ai.score,teamPoints:match.team?match.teamPoints:null,attacks:match.stats.attacks,blocks:match.stats.blocks};const history=JSON.parse(localStorage.getItem('jeongjin-match-records')||'[]');localStorage.setItem('jeongjin-match-records',JSON.stringify([record,...history].slice(0,100)));
     clearInput();$('pause-overlay').classList.remove('hidden');$('pause-title').textContent=e.winner==='draw'?'서로의 검을 배웠습니다.':e.winner==='player'?'좋은 한 판이었습니다.':'다음 한 판을 향해.';
-    $('result-detail').textContent=`${match.player.score} : ${match.ai.score} · ${e.winner==='draw'?'무승부':e.winner==='player'?'수련자 승리':'맞수 승리'} — 타격 ${match.stats.attacks}회, 방어 성공 ${match.stats.blocks}회`;
+    $('result-detail').textContent=match.team
+      ? `승수 ${match.teamScore.player} : ${match.teamScore.ai} · 다득점 ${match.teamPoints.player} : ${match.teamPoints.ai}`
+      : `${match.player.score} : ${match.ai.score} · ${e.winner==='draw'?'무승부':e.winner==='player'?'수련자 승리':'맞수 승리'} — 타격 ${match.stats.attacks}회, 방어 성공 ${match.stats.blocks}회`;
     $('resume').classList.add('hidden');$('highlight').classList.toggle('hidden',!lastPoint);$('pause').textContent='대련 종료';competition?.finish(e.winner);
   }
 }}
@@ -150,8 +153,7 @@ function scoreCells(points,target,side){
   }).join('');
 }
 function teamRoster(){
-  const size=match.teamSize||3;
-  return size===3?['선봉','중견','주장']:teamSlots.slice(0,size);
+  return teamOrder(match.teamSize);
 }
 function rosterInputIndex(boutIndex){return (match.teamSize||3)===3?[0,2,4][boutIndex]??0:boutIndex;}
 function updateUI(){

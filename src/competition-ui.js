@@ -14,6 +14,9 @@ export function installCompetitionUI({match,startBout,setNames}){
   document.querySelector('.intro-actions').before(options);
   const hud=el('button',null,'quiet competition-hud');hud.type='button';hud.hidden=true;document.querySelector('header').append(hud);
   const nextButton=el('button',null,'primary');nextButton.type='button';nextButton.hidden=true;document.querySelector('.pause-card').append(nextButton);
+  const teamResults=el('ol',null,'team-result-list');
+  teamResults.hidden=true;
+  $('result-detail').after(teamResults);
   const dialog=el('dialog',null,'competition-bracket');dialog.setAttribute('aria-label','국가별 토너먼트 대진표');
   const close=el('button','닫기 ×','quiet close');close.type='button';close.onclick=()=>dialog.close();dialog.append(close);dialog.addEventListener('keydown',e=>e.stopPropagation());
   const heading=el('h2','2027 WKC · 토너먼트'),description=el('p'),grid=el('div',null,'bracket-grid');dialog.append(heading,description,grid);document.body.append(dialog);
@@ -41,14 +44,23 @@ export function installCompetitionUI({match,startBout,setNames}){
     const p=COUNTRIES.find(c=>c.id===tournament.playerId),a=tournament.opponent,slot=match.team?(match.representative?'대표':teamOrder(teamSize)[Math.min(Number(match.bout)||1,teamSize)-1]):null;
     setNames(`${p.name}${slot?` · ${slot}`:''}`,`${a.name}${slot?` · ${slot}`:''}`);
   }
-  function decorate(){if(!active)return;syncNames();const title=`${roundName(tournament.round)} · ${team?`${teamSize}인 단체전`:'개인전'}${tieBreak?' · 연장전':''}`;hud.textContent=`2027 WKC · ${title} · 대진표`;hud.hidden=false;$('match-title').textContent=title;if(tieBreak&&!team)match.winTarget=1;nextButton.hidden=true;}
-  function leave(){active=false;nextButton.hidden=true;hud.hidden=true;}
+  function decorate(){teamResults.hidden=true;if(!active)return;syncNames();const title=`${roundName(tournament.round)} · ${team?`${teamSize}인 단체전`:'개인전'}${tieBreak?' · 연장전':''}`;hud.textContent=`2027 WKC · ${title} · 대진표`;hud.hidden=false;$('match-title').textContent=title;if(tieBreak&&!team)match.winTarget=1;nextButton.hidden=true;}
+  function leave(){active=false;nextButton.hidden=true;hud.hidden=true;teamResults.hidden=true;}
   function begin(){
     if(format.value!=='tournament')return false;
     team=$('start-match-mode').value==='team';teamSize=Number(size.value);$('team-size').value=size.value;
     tournament=new Tournament(country.value);active=true;tieBreak=false;startBout();return true;
   }
   function finish(winner){
+    teamResults.replaceChildren();
+    teamResults.hidden=!match.team;
+    if(match.team){
+      for(const bout of match.teamResults){
+        const role=bout.bout==='대표전'?'대표전':teamOrder(match.teamSize)[bout.bout-1];
+        const result={player:'남색 승',ai:'흰색 승',draw:'무승부'}[bout.side];
+        teamResults.append(el('li',`${role} · ${bout.playerPoints.length} : ${bout.aiPoints.length} · ${result}`));
+      }
+    }
     if(!active)return;
     const score=match.team?[match.teamScore.player,match.teamScore.ai]:[match.player.score,match.ai.score],completedRound=roundName(tournament.round),result=tournament.record(winner,score);renderBracket();
     if(result.draw){tieBreak=true;$('pause-title').textContent=`${completedRound} · 동점`;$('result-detail').textContent='토너먼트는 승자가 필요합니다. 연장 재대결로 진출국을 결정합니다.';nextButton.textContent='연장 재대결';nextButton.hidden=false;return;}

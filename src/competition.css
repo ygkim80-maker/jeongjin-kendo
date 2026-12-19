@@ -12,3 +12,5 @@
 .bracket-grid h3{color:#d8c698;font-size:16px}.bracket-match{background:#203440;border:1px solid #536b73;border-radius:5px;padding:10px;margin:14px 0;line-height:1.6}
 .bracket-match p{margin:3px 0;font-size:13px}.bracket-match p[data-player]{border-left:2px solid #a1bbce;padding-left:7px}.bracket-match small{font-size:10px;color:#abb6b8}.bracket-winner{color:#f0d89c;font-weight:700}
 @media(max-width:650px){.competition-options{gap:8px}.competition-hud{font-size:9px;max-width:140px}.bracket-grid{grid-template-columns:1fr}.competition-bracket{padding:20px}.competition-options select{font-size:12px!important}.intro{margin-top:0!important}}
+.team-result-list{padding-left:1.4em;color:#ece7d2;font-size:13px;line-height:1.6;max-height:24vh;overflow:auto}
+.team-result-list[hidden]{display:none}

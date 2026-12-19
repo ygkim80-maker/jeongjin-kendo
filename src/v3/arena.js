@@ -49,7 +49,12 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   seats.receiveShadow=backs.receiveShadow=true;stands.add(seats,backs);
   for(let row=0;row<5;row++){
     const z=-6.65-row*.96,y=row*.46;
-    box(19,y+.42,.96,navy,0,(y+.42)/2,z);
+    // Leave real openings for the stairs, so risers and treads never
+    // share a face with the spectator platform.
+    const segments=[[-9.5,-5.12],[-4.34,4.34],[5.12,9.5]];
+    for(const [left,right] of segments){
+      box(right-left,y+.42,.96,navy,(left+right)/2,(y+.42)/2,z);
+    }
     for(const x of [-4.73,4.73]){
       box(.78,.13,.48,wall,x,y+.28,z+.24);
       box(.78,.12,.48,wall,x,y+.36,z-.24);

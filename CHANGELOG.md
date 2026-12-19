@@ -2,6 +2,8 @@
 
 ## 정진 v2.1.1
 
+- Pause match time and reject attack input during penalty stoppages. Open the passing lane only after a cut clears the block, evasion, and parry checks.
+
 - Refine big and small men timing from the supplied head-strike montage. Join the lift and downswing without an abrupt hand-direction change, align torso commitment with the downswing, and retain the contact key and late follow-through.
 - Use the same preparation key in the game and motion reviewer.
 

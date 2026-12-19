@@ -13,6 +13,9 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
     let expected=normalize(baseline);
     if(path==='src/engine.js'){
       const outsideClash=source=>source
+        .replace('this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false','this.pointWait>0||this.forcedRetreat>0) return false')
+        .replace('if(!this.practice&&this.stoppage<=0){this.time','if(!this.practice){this.time')
+        .replace(/^    if\(isPassingCut\(zone\)\)\{f\.contactX=f\.x;f\.contactGap=this\.distance;\}\n/m,'')
         .replace(/  engageTsuba\([^\n]*\n[\s\S]*?(?=  beginCeremony\()/,'')
         .replace(/^      const closing=.*\n      p\.x\+=closing;a\.x-=closing;\n/m,'')
         .replace(/    \/\/ Judge the exchange together[^\n]*\n[\s\S]*?(?=    for\(const \[f,other,isPlayer\])/,'');

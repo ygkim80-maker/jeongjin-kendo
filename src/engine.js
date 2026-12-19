@@ -128,7 +128,7 @@ export class Match {
     const old=f.x;f.x=clamp(f.x+(isPlayer?1:-1)*actual,-5.4,5.4);f.velocity=(f.x-old)/dt;
   }
   attack(zone){
-    if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0) return false;
+    if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false;
     // 코등이 싸움에서는 퇴격머리만 빠져나오며 유효타를 낼 수 있다.
     const hikiExit=this.tsubaFight&&zone==='hikiMen';
     if(this.tsubaFight&&!hikiExit)return false;
@@ -188,7 +188,7 @@ export class Match {
       }
       return;
     }
-    if(!this.practice){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}this.end();return;}}
+    if(!this.practice&&this.stoppage<=0){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}this.end();return;}}
     this.opening=Math.max(0,this.opening-dt);
     this.counterWindow=Math.max(0,this.counterWindow-dt);
     this.aiGuard=Math.max(0,this.aiGuard-dt);this.aiEvade=Math.max(0,this.aiEvade-dt);this.foulCooldown=Math.max(0,this.foulCooldown-dt);
@@ -297,7 +297,6 @@ export class Match {
     const closeEnough=this.distance>=near&&this.distance<=far;
     const reachable=(f.counter?this.distance>=1.045&&this.distance<=2.65:closeEnough)&&f.startDistance<=startingReach;
     if(!reachable){this.event('miss',{player:isPlayer,zone,reason:zone==='tsuki'&&this.distance<near?'찌름은 한 걸음 거리에서 목선을 노리세요.':'죽도가 닿기에는 거리가 맞지 않습니다.'});return;}
-    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     if(isPlayer&&this.aiEvade>0){this.aiEvade=0;this.event('evaded',{zone});return;}
     const guardStyle=other.guardStyle;
     const guarded=guardStyle===0?['men','smallMen','hikiMen'].includes(zone):guardStyle===1?zone==='kote':['do','hikiDo','gyakuDo'].includes(zone);
@@ -321,6 +320,7 @@ export class Match {
     }
     // 닿았다고 자동 유효타는 아니다. 중심·압박·반격 여부가 부족하면
     // 접촉으로 끝나므로 초급 대련도 몇 번의 공방을 거치게 된다.
+    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     const centre=this.distance>=1.38&&this.distance<=2.35?.10:0;
     const baseQuality=f.counter?.90:this.opening>0?.76:(isPlayer?.54:(.31+this.level*.034));
     // Tsuki is deliberately scarce, but it can score cleanly at the correct

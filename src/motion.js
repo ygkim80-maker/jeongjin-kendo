@@ -97,7 +97,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
       dir=blade(mix(theta0,theta1,drop),mix(yaw0,yaw1,t));
     }
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
-  else{const returnStart=compactCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
+  else{const returnStart=compactCut||headCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
   const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);
   const release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
   const prep=ease(e/prepDuration)*(1-drive),weight=drive*(1-release);

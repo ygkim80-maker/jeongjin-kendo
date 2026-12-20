@@ -16,7 +16,7 @@ test('head cuts carry their contact blade angle through the run-out without a se
     };
     const contact=direction(wind);
     assert.ok(direction(wind-.0001).distanceTo(contact)<.0001);
-    for(const offset of [.01,.04,.075,.12]){
+    for(const offset of [.01,.04,.075]){
       assert.ok(direction(wind+offset).distanceTo(contact)<1e-8,zone);
       const contactHand=attackMotion(zone,wind,wind,hand,tip).hand;
       const after=attackMotion(zone,wind+offset,wind,hand,tip).hand;
@@ -48,7 +48,7 @@ test('overhead cuts raise once, then lower both hands along the central cutting 
 test('the grip and torso stay committed while the forward run-out starts',()=>{
   const h=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen']){
-    const wind=strikeWind(zone,true,3),pose=attackMotion(zone,wind+.10,wind,h,tip);
+    const wind=strikeWind(zone,true,3),pose=attackMotion(zone,wind+.08,wind,h,tip);
     assert.ok(pose.hand.z>.75,'hands must still extend forward early in the run-out');
     assert.ok(pose.lean>.10,'torso must retain its driving inclination');
     assert.ok(Math.abs(pose.hand.x)<.03,'extension must not reintroduce a sideways arm loop');
@@ -77,6 +77,8 @@ test('head cuts advance during the downswing without a second grip extension at 
     const exit=strikeFinish(wind+.001,wind,1.25,zone).forward;
     assert.ok(entry>.002&&Math.abs(entry-exit)<.0003);
     const contact=attackMotion(zone,wind,wind,hand,tip).hand;
+    const settling=attackMotion(zone,wind+.115,wind,hand,tip).hand;
+    assert.ok(settling.distanceTo(hand)<contact.distanceTo(hand));
     for(const offset of [.02,.075,.12,.18]){
       const recovery=attackMotion(zone,wind+offset,wind,hand,tip).hand;
       assert.ok(recovery.z<=contact.z+1e-8);

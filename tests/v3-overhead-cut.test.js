@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
 import {attackMotion,preparationTime} from '../src/motion.js';
-import {strikeWind} from '../src/engine.js';
+import {Match,strikeWind} from '../src/engine.js';
 import {attackTravel,strikeFinish} from '../src/footwork.js';
 import {solveKendoElbow} from '../src/v3/kendo-arm.js';
 
@@ -82,6 +82,22 @@ test('head cuts advance during the downswing without a second grip extension at 
     for(const offset of [.02,.075,.12,.18]){
       const recovery=attackMotion(zone,wind+offset,wind,hand,tip).hand;
       assert.ok(recovery.z<=contact.z+1e-8);
+    }
+  }
+});
+test('a received head strike enables either waist direction without reversing ordinary waist cuts',()=>{
+  const hand=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
+  for(const [zone,side] of [['do',-1],['gyakuDo',1]]){
+    const match=new Match(()=>.99);
+    match.player.state='guard';
+    match.ai.state='attack';
+    match.ai.zone='men';
+    assert.ok(match.attack(zone));
+    assert.equal(match.player.counter,true);
+    const wind=strikeWind(zone,true,match.level);
+    for(const counter of [false,true]){
+      const pose=attackMotion(zone,wind,wind,hand,tip,counter);
+      assert.equal(Math.sign(pose.hand.x),side);
     }
   }
 });

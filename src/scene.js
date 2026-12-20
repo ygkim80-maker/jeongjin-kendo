@@ -288,8 +288,8 @@ export class Dojo {
       if(!h.impactPlayed&&h.elapsed>=wind){h.impactPlayed=true;this.pendingImpacts.push({player:h.player,zone:h.zone,delay:0});}
       if(h.life<=0)this.highlightState=null;
     }
-    this.player.update(playerState,match.clock,dt,true,match.level,match.pointWait,match.stance);
-    this.ai.update(aiState,match.clock,dt,false,match.level,match.pointWait,'chudan');
+    this.player.update(playerState,match.clock,dt,true,match.level,match.pointWait,match.stance,aiState);
+    this.ai.update(aiState,match.clock,dt,false,match.level,match.pointWait,'chudan',playerState);
     for(let i=this.pendingImpacts.length-1;i>=0;i--){const p=this.pendingImpacts[i];p.delay-=dt;if(p.delay<=0){this.spawnImpact(p.player,p.zone);this.pendingImpacts.splice(i,1);}}
     // Raised flags finish vertically overhead instead of at a diagonal.
     const exchangeX=(playerState.x+aiState.x)/2;
@@ -396,7 +396,7 @@ class Fighter {
     this.nameMaterial.needsUpdate=true;
     old?.dispose();
   }
-  update(f,time,dt,player,level,pointWait,stance){
+  update(f,time,dt,player,level,pointWait,stance,opponent){
     this.frameState=f;this.frameWind=strikeWind(f.zone,player,level);
     this.root.position.x=f.x;this.root.rotation.y=player?Math.PI/2:-Math.PI/2;
     const wind=strikeWind(f.zone,player,level);
@@ -431,6 +431,15 @@ class Fighter {
     const breath=Math.sin(time*2.7+(player?0:2))*.007;
     if(f.state==='attack'){
       ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter,!!f.training));
+      if(f.zone==='kote'&&!f.training){
+        const raising=opponent?.state==='attack'&&['men','smallMen'].includes(opponent.zone)
+          && opponent.elapsed<strikeWind(opponent.zone,!player,level);
+        const target=(raising?.18:0)*(1-clamp((f.elapsed-wind)/.13,0,1));
+        this.koteLift=mix(this.koteLift??0,target,1-Math.exp(-dt*24));
+        const lift=this.koteLift*clamp(f.elapsed/Math.max(.01,wind*.5),0,1);
+        hand.y+=lift*.45;
+        tip.y+=lift;
+      }else this.koteLift=0;
       if(f.training){
         // Suburi is upright forward/back footwork, not a match flying entry.
         lean=.018;lunge=0;twist=0;sink=0;frontLift=0;backLift=0;
@@ -455,10 +464,10 @@ class Fighter {
       else{hand.set(-.08,1.74,.4);tip.set(.72,2.18,.63);lean=-.035;}
     }else if(f.state==='seme'){
       // Seme stays upright; irimi advances from the hips and feet while the blade keeps the center line.
-      const phase=time*(f.semeStyle===1?10:f.semeStyle===2?7:8);
+      const phase=f.elapsed*(f.semeStyle===1?10:f.semeStyle===2?7:8);
       hand.z+=f.irimi?.16:.07;
-      if(f.semeStyle===1){tip.x=Math.sin(phase)*.13;tip.y+=Math.cos(phase)*.077;tip.z+=.10;hand.x=Math.sin(phase)*.025;hand.y+=Math.cos(phase)*.010;twist=Math.sin(phase)*.045;}
-      else if(f.semeStyle===2){tip.x=Math.sin(phase)*.16;tip.y+=Math.cos(phase)*.035;tip.z+=.07+Math.cos(phase)*.055;hand.x=Math.sin(phase)*.035;hand.y+=Math.cos(phase)*.007;twist=Math.sin(phase)*.075;}
+      if(f.semeStyle===1){tip.x=Math.sin(phase)*.075;tip.y+=Math.cos(phase)*.077;tip.z+=.10;hand.x=Math.sin(phase)*.025;hand.y+=Math.cos(phase)*.010;twist=Math.sin(phase)*.045;}
+      else if(f.semeStyle===2){tip.x=Math.sin(phase)*.09;tip.y+=Math.cos(phase)*.035;tip.z+=.07+Math.cos(phase)*.055;hand.x=Math.sin(phase)*.035;hand.y+=Math.cos(phase)*.007;twist=Math.sin(phase)*.075;}
       else{tip.x=Math.sin(phase)*.052;tip.y+=Math.cos(phase)*.025;tip.z+=.11;hand.y+=Math.cos(phase)*.005;}
       if(f.irimi)tip.z+=.10;
       lean=f.irimi?.008:.025;

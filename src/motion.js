@@ -21,10 +21,11 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const swingDuration=wind-prepDuration,followDuration=compactCut?.035:.075;
   // A kaeshi-do starts in the exact high men guard the player was using.
   // Keeping it for a few frames makes the deflection read before the turn.
-  const parryDuration=counter?Math.min(.075,prepDuration*.62):0;
+  const parryDuration=counter?Math.min(.045,prepDuration*.40):0;
   // Kaeshi-do first receives men above the helmet.  Only after this readable
   // diagonal shield does the waist and shinai unwind into the do cut.
-  const parryHand=v(-.04,2.06,.24),parryDir=v(.58,.31,.75).normalize();
+  const counterSide=zone==='gyakuDo'?-1:1;
+  const parryHand=v(-.04*counterSide,2.06,.24),parryDir=v(.58*counterSide,.31,.75).normalize();
   const chamber=v(0,1.98,.08),hit=v(0,1.70,.68);
   let theta0=-.58,theta1=1.37,yaw0=0,yaw1=0;
   // Big men: raise the common grip above the forehead, with a restrained
@@ -56,7 +57,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   // Thrust is a straight neck-line action, not a raised empty-air poke.  The
   // contact key targets the defender's tare/men gap at issoku-itto distance.
   if(zone==='tsuki'){chamber.set(0,1.40,.25);hit.set(0,1.42,.42);theta0=1.32;theta1=1.36;}
-  if(counter){chamber.set(.44,1.98,.13);hit.set(-.35,1.20,.70);theta0=1.34;theta1=1.68;yaw0=2.78;yaw1=-.50;}
+  if(counter){chamber.set(.26*counterSide,1.88,.24);yaw0=1.85*counterSide;}
   const blade=(theta,yaw)=>v(Math.sin(yaw)*Math.sin(theta),Math.cos(theta),Math.cos(yaw)*Math.sin(theta));
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
   const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
@@ -75,7 +76,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const menCut=zone==='men';
     const koteCut=zone==='kote';
     const verticalCut=!waistArc&&['men','smallMen','kote','hikiMen'].includes(zone);
-    const c1=headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?.19:verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
+    const c1=headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?(counter?0:.19):verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
     const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     if(headCut){
       c2.y=hit.y;
@@ -83,7 +84,10 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     }
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
-    if(waistArc){
+    if(counter){
+      const turn=t*t*(2-t);
+      dir=blade(mix(theta0,theta1,turn),mix(yaw0,yaw1,turn));
+    }else if(waistArc){
       // Route the tip around the crown/shoulder before it reaches the torso.
       // Two angular legs produce a visible rotation instead of a diagonal chop.
       const turn=cutSign<0?-1:1,midTheta=1.42;

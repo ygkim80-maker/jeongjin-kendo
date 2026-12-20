@@ -136,7 +136,7 @@ export class Match {
     // 받아내고 있는 찰나에도 A로 연결된다. 그렇지 않으면 일반 허리가 먼저
     // 발동해 역허리처럼 보이는 문제가 생긴다.
     const receivingMen=this.player.state==='guard'&&this.player.guardStyle===0&&this.ai.state==='attack'&&['men','smallMen','hikiMen'].includes(this.ai.zone);
-    const counter=zone==='do'&&(this.counterWindow>0||receivingMen);
+    const counter=(zone==='do'||zone==='gyakuDo')&&(this.counterWindow>0||receivingMen);
     if(!hikiExit&&!['idle','seme'].includes(this.player.state)&&!(counter&&this.player.state==='guard')) return false;
     if(hikiExit){this.tsubaFight=false;this.clinchTime=0;Object.assign(this.ai,{state:'idle',elapsed:0,clinch:false});}
     if(zone==='hikiDo'||zone==='gyakuDo')this.stance='chudan';

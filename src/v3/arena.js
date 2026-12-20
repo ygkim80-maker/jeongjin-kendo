@@ -21,10 +21,10 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   for(let x=-12.6;x<13;x+=.44)if(Math.abs(x)>4.8)box(.10,4.3,.12,timber,x,3.7,-11.2);
   const glow=new T.MeshBasicMaterial({color:'#f5e5c5'});
   for(const x of [-12,-8,-4,0,4,8,12]){
-    box(.13,.25,22,metal,x,6.7,0);
+    box(.13,.25,22,metal,x,6.7,0).castShadow=false;
     box(.10,.035,15,glow,x,6.54,-.5).castShadow=false;
   }
-  for(const z of [-8,0,8])box(27,.22,.14,metal,0,6.7,z);
+  for(const z of [-8,0,8])box(27,.22,.14,metal,0,6.7,z).castShadow=false;
   const text=(title,subtitle,width,height,color,bg)=>{
     const c=document.createElement('canvas');c.width=1536;c.height=384;const ctx=c.getContext('2d');
     ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';

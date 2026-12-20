@@ -49,10 +49,12 @@ function batchStatic(parent,exclude=new Set()){
   const batches=new Map();
   for(const child of [...parent.children])if(child.isMesh&&!exclude.has(child)){
     child.updateMatrix();const geometry=child.geometry.clone().applyMatrix4(child.matrix);
-    if(!batches.has(child.material))batches.set(child.material,[]);
-    batches.get(child.material).push(geometry);parent.remove(child);child.geometry.dispose();
+    // Meshes that opted out of casting shadows (e.g. ceiling beams) must stay in their own batch.
+    const key=child.castShadow?'cast':'nocast';
+    if(!batches.has(child.material))batches.set(child.material,{cast:[],nocast:[]});
+    batches.get(child.material)[key].push(geometry);parent.remove(child);child.geometry.dispose();
   }
-  for(const [material,geometries] of batches){const geometry=mergeGeometries(geometries,false);if(geometry){const merged=mesh(geometry,material,parent);if(material.transparent)merged.castShadow=false;}for(const g of geometries)g.dispose();}
+  for(const [material,groups] of batches)for(const [key,geometries] of Object.entries(groups)){if(!geometries.length)continue;const geometry=mergeGeometries(geometries,false);if(geometry){const merged=mesh(geometry,material,parent);if(material.transparent||key==='nocast')merged.castShadow=false;}for(const g of geometries)g.dispose();}
 }
 function clothGeometry(topR,bottomR,h,segments=36){
   const positions=[],colors=[],indices=[];

@@ -60,7 +60,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const blade=(theta,yaw)=>v(Math.sin(yaw)*Math.sin(theta),Math.cos(theta),Math.cos(yaw)*Math.sin(theta));
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
   const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
-  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:-.10,.035));
+  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:-.10,headCut?0:.035));
   // The head cut finishes its rotation at contact. Carry that angle into
   // the run-out instead of adding another wrist bend after the strike.
   const followDir=headCut?contactDir:blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));
@@ -108,7 +108,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const entryLean=zone==='men'?.17:zone==='smallMen'?.17:zone==='kote'?.12:zone==='hikiMen'?.095:zone==='hikiDo'?-.055:passing?.085:.065;
   // Common grip and torso commit together; do not withdraw the hands while
   // the body is only beginning its run-out. Direction and waist yaw stay intact.
-  if(passing)hand.z+=.10*weight*(1-ease((e-wind-followDuration)/.16));
+  if(passing&&!headCut)hand.z+=.10*weight*(1-ease((e-wind-followDuration)/.16));
   return {hand,tip:hand.clone().addScaledVector(dir,1.13),lean:-.018*prep+entryLean*weight,lunge:waistLunge*weight,
     twist:(waist?(zone==='gyakuDo'?.54:.43)*cutSign:.055)*weight-(waist?.20*cutSign:.018)*prep,
     sink:-.025*prep-.015*weight,frontLift:Math.sin(flight*Math.PI)*(zone==='hikiDo'?.025:zone==='men'?.115:zone==='smallMen'?.11:.075),...feet};

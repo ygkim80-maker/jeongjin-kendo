@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Vector3} from 'three';
 import {attackMotion,preparationTime} from '../src/motion.js';
 import {strikeWind} from '../src/engine.js';
+import {attackTravel,strikeFinish} from '../src/footwork.js';
 import {solveKendoElbow} from '../src/v3/kendo-arm.js';
 
 test('head cuts carry their contact blade angle through the run-out without a second wrist bend',()=>{
@@ -64,5 +65,21 @@ test('compact wrist and counter cuts return the grip to guard while head cuts st
     assert.ok(recovery.hand.distanceTo(hand)<contact.hand.distanceTo(hand));
     assert.ok(guard.hand.distanceTo(hand)<.02);
     assert.ok(Math.abs(guard.tip.distanceTo(guard.hand)-1.13)<1e-8);
+  }
+});
+test('head cuts advance during the downswing without a second grip extension at contact',()=>{
+  const hand=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
+  for(const zone of ['men','smallMen']){
+    const wind=strikeWind(zone,true,3),prep=preparationTime(zone,wind);
+    const travel=t=>attackTravel(t,wind,zone);
+    assert.ok(travel(wind-.01)>travel(prep));
+    const entry=travel(wind)-travel(wind-.001);
+    const exit=strikeFinish(wind+.001,wind,1.25,zone).forward;
+    assert.ok(entry>.002&&Math.abs(entry-exit)<.0003);
+    const contact=attackMotion(zone,wind,wind,hand,tip).hand;
+    for(const offset of [.02,.075,.12,.18]){
+      const recovery=attackMotion(zone,wind+offset,wind,hand,tip).hand;
+      assert.ok(recovery.z<=contact.z+1e-8);
+    }
   }
 });

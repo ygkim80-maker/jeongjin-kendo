@@ -25,11 +25,14 @@ export function attackPassProgress(elapsed,wind){return smooth((elapsed-wind)/.2
 export const isPassingCut=zone=>['men','smallMen','kote','do','gyakuDo'].includes(zone);
 // After contact, advance and clear the shoulder together. A smooth diagonal
 // replaces the former side-step-then-forward right angle.
-export function strikeFinish(elapsed,wind,gap){
+export function strikeFinish(elapsed,wind,gap,zone){
   const t=Math.max(0,Math.min(1,(elapsed-wind)/.80));
   // Carry momentum through contact instead of stopping there and slowly
   // accelerating a second time. Hermite start slope .9, end slope zero.
-  const progress=(-2*t*t*t+3*t*t)+.9*(t*t*t-2*t*t+t),forward=Math.max(0,gap+.62)*progress;
+  const distance=Math.max(0,gap+.62);
+  const entrySpeed=(attackTravel(wind,wind,zone)-attackTravel(wind-.001,wind,zone))/.001;
+  const slope=(zone==='men'||zone==='smallMen')&&distance>0?Math.min(3,.80*entrySpeed/distance):.9;
+  const progress=(-2*t*t*t+3*t*t)+slope*(t*t*t-2*t*t+t),forward=distance*progress;
   // One progress parameter for both axes. Saturating the side motion before
   // the forward motion ended produced the visible corner in the old path.
   return {forward,lateral:1.30*progress};
@@ -39,8 +42,16 @@ export function attackTravel(elapsed,wind,zone='do'){
   const drive=smooth((elapsed-(wind-.14))/.14),follow=smooth((elapsed-wind)/.20);
   // Big men commits through the target: the contact step is decisive, then
   // the trailing foot gathers while the body clears along the passing lane.
-  if(zone==='men')return .82*drive+.68*follow;
-  if(zone==='smallMen')return .60*drive+.46*follow;
+  if(zone==='men'||zone==='smallMen'){
+    const u=Math.max(0,Math.min(1,1+(elapsed-wind)/Math.min(wind,.17)));
+    const coast=Math.max(0,Math.min(1,(elapsed-wind)/.20));
+    // Keep forward speed at contact. The same drive carries through a miss,
+    // while a valid contact hands off to the diagonal passing trajectory.
+    const reach=zone==='men'?.82:.60;
+    const contactSlope=.65;
+    const speed=reach*contactSlope/Math.min(wind,.17);
+    return reach*(smooth(u)+contactSlope*u*u*(u-1))+speed*.20*(coast-.5*coast*coast);
+  }
   if(zone==='hikiMen')return -.22*drive-.38*follow;
   if(zone==='hikiDo')return -.34*drive-.46*follow;
   if(zone==='do')return .44*drive+.36*follow;

@@ -411,7 +411,7 @@ class Fighter {
     this.root.position.z=this.passOffset;
     const finishActive=f.state==='attack'&&isPassingCut(f.zone)&&f.contactX!=null&&f.elapsed>=wind;
     if(finishActive){
-      const finish=strikeFinish(f.elapsed,wind,f.contactGap);
+      const finish=strikeFinish(f.elapsed,wind,f.contactGap,f.zone);
       this.finishOffset=f.contactX+(player?1:-1)*finish.forward-f.x;
       this.finishLane=(player?-1:1)*finish.lateral;
       this.passOffset=this.finishLane;

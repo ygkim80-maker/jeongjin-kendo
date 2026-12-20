@@ -38,6 +38,18 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   const seatMaterial=material('#314c60'),seatGeometry=new T.BoxGeometry(.48,.10,.44),backGeometry=new T.BoxGeometry(.48,.43,.07);
   const stands=new T.Group();stands.name='arena-stands';scene.add(stands);
   const seats=new T.InstancedMesh(seatGeometry,seatMaterial,100),backs=new T.InstancedMesh(backGeometry,seatMaterial,100),matrix=new T.Matrix4();
+  const audienceMaterial=material('#ffffff');
+  const jackets=new T.InstancedMesh(new T.SphereGeometry(1,10,8),audienceMaterial,100);
+  const faces=new T.InstancedMesh(new T.SphereGeometry(1,10,8),audienceMaterial,100);
+  const hair=new T.InstancedMesh(new T.SphereGeometry(1,10,6,0,Math.PI*2,0,1.48),audienceMaterial,100);
+  const shirts=['#63564d','#30465a','#767a6a','#9b8a74','#69454c'];
+  const skin=['#ae8062','#d1a686','#805642','#bd9275'];
+  const hairColors=['#2c2521','#332b25','#4d4038','#77706a'];
+  let audienceCount=0;
+  function placePersonPart(part,index,x,y,z,sx,sy,sz,color){
+    matrix.makeScale(sx,sy,sz).setPosition(x,y,z);
+    part.setMatrixAt(index,matrix);part.setColorAt(index,new T.Color(color));
+  }
   let index=0;
   for(let row=0;row<5;row++)for(let col=0;col<22;col++){
     if(col===5||col===16)continue;
@@ -45,8 +57,20 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const color=new T.Color((row+Math.floor(col/5))%2?'#aec9d9':'#d3dce3');
     matrix.makeTranslation(x,y,z);seats.setMatrixAt(index,matrix);matrix.makeTranslation(x,y+.22,z-.20);backs.setMatrixAt(index,matrix);
     seats.setColorAt(index,color);backs.setColorAt(index,color);index++;
+    if((row*31+col*13)%11<3)continue;
+    const variant=row*19+col*7, height=.88+(variant%7)*.04;
+    const px=x+((variant%5)-2)*.025;
+    placePersonPart(jackets,audienceCount,px,y+.27*height,z+.01,.205,.264*height,.126,shirts[variant%shirts.length]);
+    placePersonPart(faces,audienceCount,px,y+.57*height,z+.052,.094,.118*height,.092,skin[variant%skin.length]);
+    placePersonPart(hair,audienceCount,px,y+.60*height,z+.044,.101,.103*height,.096,hairColors[variant%hairColors.length]);
+    audienceCount++;
   }
   seats.receiveShadow=backs.receiveShadow=true;stands.add(seats,backs);
+  for(const part of [jackets,faces,hair]){
+    part.count=audienceCount;
+    part.receiveShadow=true;
+    stands.add(part);
+  }
   for(let row=0;row<5;row++){
     const z=-6.65-row*.96,y=row*.46;
     // Leave real openings for the stairs, so risers and treads never

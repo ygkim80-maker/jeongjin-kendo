@@ -8,6 +8,7 @@ function bezier(a,b,c,d,t){const u=1-t;return a.clone().multiplyScalar(u*u*u).ad
 export function preparationTime(zone,wind){
   if(zone==='men')return wind*.55;
   if(zone==='smallMen')return wind*.42;
+  if(zone==='kote')return wind*.60;
   return Math.max(.035,wind-.11);
 }
 
@@ -16,7 +17,8 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const restDir=restTip.clone().sub(restHand).normalize();
   const headCut=!counter&&(zone==='men'||zone==='smallMen');
   const prepDuration=preparationTime(counter?'do':zone,wind);
-  const swingDuration=wind-prepDuration,followDuration=.075;
+  const compactCut=zone==='kote'||counter;
+  const swingDuration=wind-prepDuration,followDuration=compactCut?.035:.075;
   // A kaeshi-do starts in the exact high men guard the player was using.
   // Keeping it for a few frames makes the deflection read before the turn.
   const parryDuration=counter?Math.min(.075,prepDuration*.62):0;
@@ -32,7 +34,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   // Kote is a compact wrist cut: the hands rise only to eye level, the tip
   // folds a little behind the men, and both wrists snap down on one plane.
   // This must not borrow the large circular preparation used by big men.
-  if(zone==='kote'){chamber.set(.01,1.86,.27);hit.set(.025,1.29,.76);theta0=-.43;theta1=1.53;}
+  if(zone==='kote'){chamber.set(.01,1.60,.36);hit.set(.025,1.29,.76);theta0=.38;theta1=1.53;}
   // Small men keeps the same flying entry, but the shinai rises only briefly instead of a full overhead chamber.
   if(zone==='smallMen'){chamber.set(0,1.94,.26);hit.set(0,1.71,.84);theta0=-.16;theta1=1.31;}
   if(zone==='hikiMen'){chamber.set(0,1.85,.19);hit.set(0,1.68,.66);theta0=-.48;theta1=1.34;}
@@ -95,7 +97,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
       dir=blade(mix(theta0,theta1,drop),mix(yaw0,yaw1,t));
     }
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
-  else{const returnStart=passing?.24:followDuration,returnDuration=passing?.34:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
+  else{const returnStart=compactCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
   const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);
   const release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
   const prep=ease(e/prepDuration)*(1-drive),weight=drive*(1-release);
@@ -106,7 +108,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const entryLean=zone==='men'?.17:zone==='smallMen'?.17:zone==='kote'?.12:zone==='hikiMen'?.095:zone==='hikiDo'?-.055:passing?.085:.065;
   // Common grip and torso commit together; do not withdraw the hands while
   // the body is only beginning its run-out. Direction and waist yaw stay intact.
-  if(passing)hand.z+=.10*weight;
+  if(passing)hand.z+=.10*weight*(1-ease((e-wind-followDuration)/.16));
   return {hand,tip:hand.clone().addScaledVector(dir,1.13),lean:-.018*prep+entryLean*weight,lunge:waistLunge*weight,
     twist:(waist?(zone==='gyakuDo'?.54:.43)*cutSign:.055)*weight-(waist?.20*cutSign:.018)*prep,
     sink:-.025*prep-.015*weight,frontLift:Math.sin(flight*Math.PI)*(zone==='hikiDo'?.025:zone==='men'?.115:zone==='smallMen'?.11:.075),...feet};

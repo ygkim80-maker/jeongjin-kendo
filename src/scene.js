@@ -292,7 +292,23 @@ export class Dojo {
     this.ai.update(aiState,match.clock,dt,false,match.level,match.pointWait,'chudan');
     for(let i=this.pendingImpacts.length-1;i>=0;i--){const p=this.pendingImpacts[i];p.delay-=dt;if(p.delay<=0){this.spawnImpact(p.player,p.zone);this.pendingImpacts.splice(i,1);}}
     // Raised flags finish vertically overhead instead of at a diagonal.
-    for(const ref of this.referees){const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));}
+    const exchangeX=(playerState.x+aiState.x)/2;
+    for(const [index,ref] of this.referees.entries()){
+      const root=ref.red.parent;
+      const home=root.userData.observationHome??=root.position.clone();
+      const fixedView=!!this.beforeRender||!!replayFocus;
+      const follow=fixedView?0:clamp(exchangeX,-3.1,3.1);
+      const step=clamp(home.x+follow*(index===2?.78:.55)-root.position.x,-dt*1.45,dt*1.45);
+      root.position.x+=step;
+      if(!fixedView){
+        const yaw=Math.atan2(exchangeX-root.position.x,-root.position.z);
+        const delta=yaw-root.rotation.y;
+        root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*4));
+      }
+      const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;
+      ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
+      ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));
+    }
     const center=(match.player.x+match.ai.x)/2;
     const narrow=this.width/this.height<1;
     const poses=narrow?[V(1.0,4.1,12.8),V(.5,5.8,15),V(9,4.5,11),V(-9,4.5,11)]:[V(.7,3.5,9.5),V(2.8,2.85,8.5),V(7,2.5,6.4),V(-7,2.5,6.4)];

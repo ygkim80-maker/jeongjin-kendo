@@ -301,9 +301,18 @@ export class Dojo {
       const fixedView=!!this.beforeRender||!!replayFocus;
       const follow=fixedView?0:clamp(exchangeX,-3.1,3.1);
       const step=clamp(home.x+follow*(index===2?.78:.55)-root.position.x,-dt*1.45,dt*1.45);
+      const exchangeZ=(this.player.root.position.z+this.ai.root.position.z)/2;
+      const separation=Math.abs(this.player.root.position.z-this.ai.root.position.z);
+      const depth=fixedView?0:clamp(exchangeZ,-.45,.45)+Math.sign(home.z)*Math.min(.62,separation*.42);
+      const depthStep=clamp(home.z+depth-root.position.z,-dt*.80,dt*.80);
       root.position.x+=step;
+      root.position.z+=depthStep;
+      const moving=clamp(Math.hypot(step,depthStep)/Math.max(.001,dt*1.45),0,1);
+      root.userData.stepPhase=(root.userData.stepPhase??0)+moving*dt*10;
+      root.rotation.z=Math.sin(root.userData.stepPhase)*moving*.018;
+      root.rotation.x=mix(root.rotation.x,-moving*.035,1-Math.exp(-dt*7));
       if(!fixedView){
-        const yaw=Math.atan2(exchangeX-root.position.x,-root.position.z);
+        const yaw=Math.atan2(exchangeX-root.position.x,exchangeZ-root.position.z);
         const delta=yaw-root.rotation.y;
         root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*4));
       }
@@ -427,6 +436,10 @@ class Fighter {
     }
     this.root.position.x+=this.finishOffset??0;
     if(finishActive||Math.abs(this.finishLane??0)>.01)this.root.position.z=this.finishLane;
+    const circling=f.state==='seme'&&!f.training;
+    const depthTarget=circling?(player?-1:1)*.16*smooth(f.elapsed/.22)*(1-smooth((f.elapsed-.25)/.35)):0;
+    this.pressureDepth=mix(this.pressureDepth??0,depthTarget,1-Math.exp(-dt*10));
+    this.root.position.z+=this.pressureDepth;
     // 상단세는 손을 이마 위에 두고 죽도 끝을 등 뒤로 충분히 눕힌다.
     const restHand=stance==='jodan'?V(0,1.98,.04):V(0,1.19,.38),restTip=stance==='jodan'?V(0,2.68,-.95):V(0,1.64,1.42);
     let hand=restHand.clone(),tip=restTip.clone(),lean=0,lunge=0,twist=0,sink=0,frontLift=0,backLift=0,frontOffset=0,backOffset=0;
@@ -472,7 +485,8 @@ class Fighter {
       else if(f.semeStyle===2){tip.x=Math.sin(phase)*.09;tip.y+=Math.cos(phase)*.035;tip.z+=.07+Math.cos(phase)*.055;hand.x=Math.sin(phase)*.035;hand.y+=Math.cos(phase)*.007;twist=Math.sin(phase)*.075;}
       else{tip.x=Math.sin(phase)*.052;tip.y+=Math.cos(phase)*.025;tip.z+=.11;hand.y+=Math.cos(phase)*.005;}
       if(f.irimi)tip.z+=.10;
-      lean=f.irimi?.008:.025;
+      lean=f.irimi?.035:.025;
+      sink=-.035*smooth(f.elapsed/.18)*(1-smooth((f.elapsed-.19)/.32));
     }else if(f.state==='hit'){
       const t=Math.exp(-f.elapsed*4);lean=-.13*t;hand.y-=t*.1;tip.y-=t*.2;
     }

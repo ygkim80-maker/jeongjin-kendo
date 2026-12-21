@@ -6,7 +6,7 @@ import {Match,strikeWind} from '../src/engine.js';
 import {attackTravel,strikeFinish} from '../src/footwork.js';
 import {solveKendoElbow} from '../src/v3/kendo-arm.js';
 
-test('head cuts carry their contact blade angle through the run-out without a second wrist bend',()=>{
+test('head cuts ease out of contact without a second wrist bend',()=>{
   const hand=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen'])for(const player of [true,false]){
     const wind=strikeWind(zone,player,3);
@@ -17,10 +17,10 @@ test('head cuts carry their contact blade angle through the run-out without a se
     const contact=direction(wind);
     assert.ok(direction(wind-.0001).distanceTo(contact)<.0001);
     for(const offset of [.01,.04,.075]){
-      assert.ok(direction(wind+offset).distanceTo(contact)<1e-8,zone);
+      assert.ok(direction(wind+offset).distanceTo(contact)<.08,zone);
       const contactHand=attackMotion(zone,wind,wind,hand,tip).hand;
       const after=attackMotion(zone,wind+offset,wind,hand,tip).hand;
-      assert.ok(Math.abs(after.y-contactHand.y)<1e-8,`${zone}: no second grip drop after contact`);
+      assert.ok(after.y<=contactHand.y&&after.y>=hand.y,`${zone}: no second grip drop after contact`);
     }
   }
 });
@@ -49,7 +49,7 @@ test('the grip and torso stay committed while the forward run-out starts',()=>{
   const h=new Vector3(0,1.19,.38),tip=new Vector3(0,1.64,1.42);
   for(const zone of ['men','smallMen']){
     const wind=strikeWind(zone,true,3),pose=attackMotion(zone,wind+.08,wind,h,tip);
-    assert.ok(pose.hand.z>.75,'hands must still extend forward early in the run-out');
+    assert.ok(pose.hand.z>.69,'hands must still extend forward early in the run-out');
     assert.ok(pose.lean>.10,'torso must retain its driving inclination');
     assert.ok(Math.abs(pose.hand.x)<.03,'extension must not reintroduce a sideways arm loop');
   }

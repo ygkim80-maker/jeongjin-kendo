@@ -17,7 +17,8 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const restDir=restTip.clone().sub(restHand).normalize();
   const headCut=!counter&&(zone==='men'||zone==='smallMen');
   const prepDuration=preparationTime(counter?'do':zone,wind);
-  const compactCut=zone==='kote'||counter;
+  const retreat=zone==='hikiMen'||zone==='hikiDo';
+  const compactCut=zone==='kote'||zone==='tsuki'||retreat||counter;
   const swingDuration=wind-prepDuration,followDuration=compactCut?.035:.075;
   // A kaeshi-do starts in the exact high men guard the player was using.
   // Keeping it for a few frames makes the deflection read before the turn.
@@ -61,7 +62,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const blade=(theta,yaw)=>v(Math.sin(yaw)*Math.sin(theta),Math.cos(theta),Math.cos(yaw)*Math.sin(theta));
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
   const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
-  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:zone==='kote'?-.045:-.10,headCut?0:zone==='kote'?-.045:.035));
+  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:zone==='kote'?-.045:-.10,headCut?0:retreat||zone==='tsuki'||zone==='kote'?-.045:.035));
   // The head cut finishes its rotation at contact. Carry that angle into
   // the run-out instead of adding another wrist bend after the strike.
   const followDir=headCut?contactDir:blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));
@@ -76,8 +77,8 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const menCut=zone==='men';
     const koteCut=zone==='kote';
     const verticalCut=!waistArc&&['men','smallMen','kote','hikiMen'].includes(zone);
-    const c1=headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?(counter?0:.19):verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
-    const c2=hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
+    const c1=zone==='tsuki'?chamber.clone().lerp(hit,.25):headCut?chamber.clone():chamber.clone().add(v(waistArc?(chamber.x>0?.15:-.15):0,waistArc?(counter?0:.19):verticalCut?-.015:.12,menCut?.13:koteCut?.10:.24));
+    const c2=zone==='tsuki'?chamber.clone().lerp(hit,.65):hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     if(headCut){
       c2.y=hit.y;
       c2.z=hit.z-(2*(follow.z-hit.z)/followDuration)*swingDuration/3;
@@ -100,6 +101,10 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
       const drop=headCut?(chamber.y-hand.y)/(chamber.y-hit.y):Math.pow(t,1.55);
       dir=blade(mix(theta0,theta1,drop),mix(yaw0,yaw1,t));
     }
+  }else if(headCut){
+    const recovery=ease((e-wind)/.24);
+    hand=hit.clone().lerp(restHand,recovery);
+    dir=contactDir.clone().lerp(restDir,recovery).normalize();
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
   else{const returnStart=compactCut||headCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
   const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);

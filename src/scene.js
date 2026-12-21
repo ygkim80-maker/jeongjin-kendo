@@ -490,6 +490,7 @@ class Fighter {
     }else if(f.state==='hit'){
       const t=Math.exp(-f.elapsed*4);lean=-.13*t;hand.y-=t*.1;tip.y-=t*.2;
     }
+    if(stance==='jodan'&&f.state==='idle'){sink=-.025;twist=.10;frontOffset=.09;backOffset=-.065;}
     if(pointWait>0&&f.state==='attack'&&f.elapsed>wind+TIMING.recovery){hand=restHand;tip=restTip;lean=0;lunge=0;}
     // attackMotion is already a continuous sampled trajectory. Filtering its
     // hand and tip again delayed the visible blade beyond the contact key.

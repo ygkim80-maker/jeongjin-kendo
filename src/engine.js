@@ -332,8 +332,10 @@ export class Match {
     }
     if(isPlayer)this.stats.contacts++;
     f.score++;f.points.push(zone);this.pointSequence.push({side:isPlayer?'player':'ai',zone});if(isPlayer)this.stats.valid++;
+    const wristTarget=zone==='kote'&&other.state==='attack'&&['men','smallMen'].includes(other.zone)
+      ? {zone:other.zone,elapsed:other.elapsed,x:other.x}:null;
     other.state='hit';other.elapsed=0;other.impact=1;
-    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX});
+    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX,wristTarget});
   }
   end(){this.finished=true;const p=this.team?this.teamScore.player:this.player.score,a=this.team?this.teamScore.ai:this.ai.score;this.winner=p===a?'draw':p>a?'player':'ai';this.event('end',{winner:this.winner});}
 }

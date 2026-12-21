@@ -17,3 +17,16 @@ test('last-point replay reconstructs its contact from the recorded exchange, nev
   }
   assert.equal(p.contactX,99,'replay must not mutate the live match');
 });
+
+test('wrist replay preserves the opponent lifting into a head cut',()=>{
+  const player={x:-1.2},ai={x:1.2};
+  const point={player:true,zone:'kote',startX:-1.2,opponentX:1.2,wristTarget:{zone:'men',elapsed:.15,x:1.04}};
+  const wind=strikeWind('kote',true,3);
+  const contact=replayActors(point,player,ai,3,wind);
+  assert.equal(contact.defender.state,'attack');
+  assert.equal(contact.defender.zone,'men');
+  assert.ok(Math.abs(contact.defender.elapsed-.15)<1e-9);
+  assert.equal(contact.defender.x,1.04);
+  assert.equal(replayActors(point,player,ai,3,wind+.01).defender.state,'hit');
+  assert.equal(ai.x,1.2);
+});

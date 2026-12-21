@@ -68,15 +68,14 @@ function voice(text,role='referee'){
 }
 function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),500);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
-function teamModeLabel(){const size=Number($('team-size').value)||3;const option=$('start-match-mode').querySelector('option[value="team"]');option.textContent=`단체전 · ${size}인 승부`;}
 function readSettings(){try{return JSON.parse(localStorage.getItem('jeongjin-settings')||'{}');}catch{return {};}}
 function saveSettings(){
   const data={matchMode:$('match-mode').value,teamSize:Number($('team-size').value),difficulty:Number($('difficulty').value),player:$('player-name').value,opponent:$('opponent-name').value,teamPlayers:teamSlots.map((_,i)=>$(`team-player-${i}`).value),teamOpponents:teamSlots.map((_,i)=>$(`team-opponent-${i}`).value)};
-  localStorage.setItem('jeongjin-settings',JSON.stringify(data));$('start-match-mode').value=data.matchMode;$('start-difficulty').value=String(data.difficulty);teamModeLabel();syncNames();verdict('설정을 저장했습니다.',data.matchMode==='team'?`첫 화면에 단체전 · ${data.teamSize}인 승부로 반영됩니다.`:'개인전 선수 설정이 반영됐습니다.');$('settings-panel').close();
+  localStorage.setItem('jeongjin-settings',JSON.stringify(data));$('start-match-mode').value=data.matchMode;$('start-difficulty').value=String(data.difficulty);syncNames();verdict('설정을 저장했습니다.',data.matchMode==='team'?'첫 화면의 단체전 인원에 반영됩니다.':'개인전 선수 설정이 반영됐습니다.');$('settings-panel').close();
 }
 function restoreSettings(){
-  const data=readSettings();if(!Object.keys(data).length){teamModeLabel();return;}
-  $('match-mode').value=data.matchMode||'solo';$('start-match-mode').value=data.matchMode||'solo';$('team-size').value=String(data.teamSize||3);$('difficulty').value=String(data.difficulty||3);$('start-difficulty').value=String(data.difficulty||3);$('player-name').value=data.player||'수련자';$('opponent-name').value=data.opponent||'맞수';teamSlots.forEach((_,i)=>{$(`team-player-${i}`).value=data.teamPlayers?.[i]||`남색 ${teamSlots[i]}`;$(`team-opponent-${i}`).value=data.teamOpponents?.[i]||`흰색 ${teamSlots[i]}`;});teamModeLabel();
+  const data=readSettings();if(!Object.keys(data).length){return;}
+  $('match-mode').value=data.matchMode||'solo';$('start-match-mode').value=data.matchMode||'solo';$('team-size').value=String(data.teamSize||3);$('difficulty').value=String(data.difficulty||3);$('start-difficulty').value=String(data.difficulty||3);$('player-name').value=data.player||'수련자';$('opponent-name').value=data.opponent||'맞수';teamSlots.forEach((_,i)=>{$(`team-player-${i}`).value=data.teamPlayers?.[i]||`남색 ${teamSlots[i]}`;$(`team-opponent-${i}`).value=data.teamOpponents?.[i]||`흰색 ${teamSlots[i]}`;});
 }
 function start(practice=false,continueTournament=false){
   if(!continueTournament){if(!practice&&competition?.begin())return;competition?.leave();}

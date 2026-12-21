@@ -27,7 +27,7 @@ export function installCompetitionUI({match,startBout,setNames}){
   let saved={};try{saved=JSON.parse(localStorage.getItem('jeongjin-competition-settings')||'{}');}catch{}
   format.value=saved.format==='tournament'?'tournament':'bout';country.value=COUNTRIES.some(c=>c.id===saved.country)?saved.country:'KOR';size.value=$('team-size').value;
   function save(){localStorage.setItem('jeongjin-competition-settings',JSON.stringify({format:format.value,country:country.value}));}
-  function setup(){const isTeam=$('start-match-mode').value==='team';countryField.hidden=format.value!=='tournament';sizeField.hidden=!isTeam;order.hidden=!isTeam;order.textContent=teamOrder(size.value).join(' · ');bracketButton.hidden=format.value!=='tournament';$('start-match-mode').querySelector('option[value="team"]').textContent=`단체전 · ${size.value}인 승부`;}
+  function setup(){const isTeam=$('start-match-mode').value==='team';countryField.hidden=format.value!=='tournament';sizeField.hidden=!isTeam;order.hidden=!isTeam;order.textContent=teamOrder(size.value).join(' · ');bracketButton.hidden=format.value!=='tournament';}
   function syncSize(){size.value=$('team-size').value;setup();}
   function saveTeamChoice(){let settings={};try{settings=JSON.parse(localStorage.getItem('jeongjin-settings')||'{}');}catch{}settings.teamSize=Number(size.value);settings.matchMode=$('start-match-mode').value;localStorage.setItem('jeongjin-settings',JSON.stringify(settings));}
   size.onchange=()=>{$('team-size').value=size.value;setup();saveTeamChoice();};format.onchange=()=>{setup();save();};country.onchange=save;

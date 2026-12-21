@@ -25,6 +25,7 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
       current=outsideClash(current);
       expected=outsideClash(expected);
     }
+    if(path==='index.html')expected=expected.replace('>단체전 · 3인 승부</option>','>단체전</option>');
     assert.equal(current,expected,path);
   }
   // Tournament lifecycle/UI is authorized new work. Compare the complete

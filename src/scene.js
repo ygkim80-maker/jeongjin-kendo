@@ -436,7 +436,7 @@ class Fighter {
       this.finishLane=(player?-1:1)*finish.lateral;
       this.passOffset=this.finishLane;
       const turn=smooth((f.elapsed-wind)/.12);
-      this.root.rotation.y+=Math.atan2(1.30,f.contactGap+.62)*turn;
+      this.root.rotation.y+= (f.zone==='kote'?.19:Math.atan2(1.30,f.contactGap+.62))*turn;
     }else{
       this.finishOffset=mix(this.finishOffset??0,0,1-Math.exp(-dt*5));
       // Return both axes together as well; postponing z until x had returned
@@ -461,6 +461,9 @@ class Fighter {
         const target=(raising?.18:0)*(1-clamp((f.elapsed-wind)/.13,0,1));
         this.koteLift=mix(this.koteLift??0,target,1-Math.exp(-dt*24));
         const lift=this.koteLift*clamp(f.elapsed/Math.max(.01,wind*.5),0,1);
+        const evade=smooth((f.elapsed-wind)/.11)*(1-smooth((f.elapsed-wind-.12)/.18));
+        sink-=.055*evade;
+        lean+=.045*evade;
         hand.y+=lift*.45;
         tip.y+=lift;
       }else this.koteLift=0;

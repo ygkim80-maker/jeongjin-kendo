@@ -101,3 +101,9 @@ test('a received head strike enables either waist direction without reversing or
     }
   }
 });
+test('wrist follow-through clears to the side without running past the opponent',()=>{
+  const wind=strikeWind('kote',true,3);
+  assert.deepEqual(strikeFinish(wind,wind,1.7,'kote'),{forward:0,lateral:0});
+  const finish=strikeFinish(wind+.8,wind,1.7,'kote');
+  assert.ok(finish.forward<.2&&finish.lateral>.4);
+});

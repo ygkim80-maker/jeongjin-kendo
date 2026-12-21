@@ -30,6 +30,10 @@ export function strikeFinish(elapsed,wind,gap,zone){
   const t=Math.max(0,Math.min(1,(elapsed-wind)/.80));
   // Carry momentum through contact instead of stopping there and slowly
   // accelerating a second time. Hermite start slope .9, end slope zero.
+  if(zone==='kote'){
+    const evade=smooth((elapsed-wind)/.24);
+    return {forward:.16*evade,lateral:.48*evade};
+  }
   const distance=Math.max(0,gap+.62);
   const entrySpeed=(attackTravel(wind,wind,zone)-attackTravel(wind-.001,wind,zone))/.001;
   const slope=(zone==='men'||zone==='smallMen')&&distance>0?Math.min(3,.80*entrySpeed/distance):.9;

@@ -44,7 +44,7 @@ export async function installTexturedOfficials(dojo){
       const targets=arms.map(arm=>rig.mesh.worldToLocal(arm.localToWorld(new T.Vector3(Math.sign(arm.position.x)*.024,-.580,.035))));
       const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
       const rotations=arms.map(arm=>inverse.clone().multiply(arm.getWorldQuaternion(new T.Quaternion())));
-      rig.update(targets,rotations);
+      rig.update(targets,rotations,parent.userData.gait);
     }
   }};
 }

@@ -316,6 +316,15 @@ export class Dojo {
         const delta=yaw-root.rotation.y;
         root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*4));
       }
+      const distance=Math.hypot(step,depthStep);
+      const gait=root.userData.gait??={phase:0,amount:0,side:0,forward:0};
+      gait.phase+=distance*10;
+      gait.amount=mix(gait.amount,moving,1-Math.exp(-dt*14));
+      if(distance>1e-5){
+        const sin=Math.sin(root.rotation.y),cos=Math.cos(root.rotation.y);
+        gait.side=(step*cos-depthStep*sin)/distance;
+        gait.forward=(step*sin+depthStep*cos)/distance;
+      }
       const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;
       ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
       ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));

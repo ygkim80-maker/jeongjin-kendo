@@ -14,9 +14,26 @@ export function createOfficialRig(source){
     upper.position.copy(s);lower.position.copy(e).sub(s);hand.position.copy(w).sub(e);
     const first=bones.length;bones.push(upper,lower,hand);arms.push({s,e,w,upper,lower,hand,first,sign});
   }
+  const legs=[-1,1].map(sign=>{
+    const hip=new T.Bone(),knee=new T.Bone();
+    hip.position.set(sign*.10,-.14,-.07);
+    knee.position.set(sign*.035,-.40,-.02);
+    root.add(hip);hip.add(knee);
+    const first=bones.length;
+    bones.push(hip,knee);
+    return {hip,knee,first};
+  });
   const indices=[],weights=[],p=geometry.getAttribute('position');
   for(let i=0;i<p.count;i++){
     const point=new T.Vector3().fromBufferAttribute(p,i);let best;
+    if(point.y<-.20){
+      const leg=legs[point.x<0?0:1];
+      const legWeight=smooth((-.20-point.y)/.17);
+      const shinWeight=smooth((-.46-point.y)/.17);
+      indices.push(0,leg.first,leg.first+1,0);
+      weights.push(1-legWeight,legWeight*(1-shinWeight),legWeight*shinWeight,0);
+      continue;
+    }
     for(const a of arms){const u=segment(point,a.s,a.e),l=segment(point,a.e,a.w),d=Math.min(u.d,l.d);if(!best||d<best.d)best={a,u,l,d};}
     // Torso front is never an arm influence. Only the raised right forearm
     // projects in front of the shirt in the source pose.
@@ -36,7 +53,7 @@ export function createOfficialRig(source){
     // Uniform reach correction avoids shearing the thin shirt sleeves.
     const scale=to.length()/from.length();return new T.Matrix4().compose(start,rotation,V(scale,scale,scale));
   }
-  function update(targets,rotations){
+  function update(targets,rotations,gait){
     for(let i=0;i<2;i++){
       const a=arms[i],w=targets[i],axis=w.clone().sub(a.s),distance=axis.length();axis.normalize();
       const pole=V(a.sign*.5,.02,.12);pole.addScaledVector(axis,-pole.dot(axis)).normalize();
@@ -48,6 +65,13 @@ export function createOfficialRig(source){
       // Bind rotations are identity, so segment matrices directly move source
       // offsets from their anatomical pivots into the posed arm directions.
       worldBone(a.upper,new T.Matrix4(),upper);worldBone(a.lower,upper,lower);worldBone(a.hand,lower,hand);
+    }
+    for(const [index,{hip,knee}] of legs.entries()){
+      const phase=(gait?.phase??0)+index*Math.PI;
+      const stride=Math.sin(phase)*(gait?.amount??0);
+      hip.rotation.x=stride*(gait?.forward??0)*.20;
+      hip.rotation.z=-stride*(gait?.side??0)*.18;
+      knee.rotation.x=Math.max(0,Math.cos(phase))*(gait?.amount??0)*.16;
     }
     root.updateMatrixWorld(true);mesh.skeleton.update();
   }

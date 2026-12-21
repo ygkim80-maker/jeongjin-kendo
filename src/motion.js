@@ -81,7 +81,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     const c2=zone==='tsuki'?chamber.clone().lerp(hit,.65):hit.clone().add(v(waistArc?(hit.x>0?.10:-.10):0,waistArc?.25:verticalCut?(menCut?.10:.055):.17,menCut?-.035:koteCut?.015:-.09));
     if(headCut){
       c2.y=hit.y;
-      c2.z=hit.z-(2*(follow.z-hit.z)/followDuration)*swingDuration/3;
+      c2.z=hit.z-.012;
     }
     hand=bezier(chamber,c1,c2,hit,t);
     // Accelerate the wrists through the contact instead of stopping at its key pose.
@@ -102,8 +102,12 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
       dir=blade(mix(theta0,theta1,drop),mix(yaw0,yaw1,t));
     }
   }else if(headCut){
-    const recovery=ease((e-wind)/.24);
-    hand=hit.clone().lerp(restHand,recovery);
+    const t=clamp((e-wind)/.30,0,1);
+    const recovery=ease(t);
+    // Match the grip's incoming forward velocity, then bring it back as the
+    // torso clears. Keep the blade angle on a single arc into guard.
+    const carry=.012*.30/swingDuration;
+    hand=bezier(hit,hit.clone().add(v(0,0,carry)),restHand.clone(),restHand,t);
     dir=contactDir.clone().lerp(restDir,recovery).normalize();
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
   else{const returnStart=compactCut||headCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}

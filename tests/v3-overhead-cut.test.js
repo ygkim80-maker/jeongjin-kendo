@@ -79,9 +79,12 @@ test('head cuts advance during the downswing without a second grip extension at 
     const contact=attackMotion(zone,wind,wind,hand,tip).hand;
     const settling=attackMotion(zone,wind+.115,wind,hand,tip).hand;
     assert.ok(settling.distanceTo(hand)<contact.distanceTo(hand));
+    const before=attackMotion(zone,wind-.0001,wind,hand,tip).hand;
+    const after=attackMotion(zone,wind+.0001,wind,hand,tip).hand;
+    assert.ok(Math.abs((contact.z-before.z)-(after.z-contact.z))<.00002);
     for(const offset of [.02,.075,.12,.18]){
       const recovery=attackMotion(zone,wind+offset,wind,hand,tip).hand;
-      assert.ok(recovery.z<=contact.z+1e-8);
+      assert.ok(recovery.z<=contact.z+.025);
     }
   }
 });

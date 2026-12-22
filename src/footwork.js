@@ -7,11 +7,23 @@ export function limitFootReach(ankle,hipX){
   return ankle;
 }
 // Visual weight shift only: does not alter reach, rules, or blade direction.
+export function menEntryPose(elapsed,wind){
+  const lead=Math.min(wind,.18);
+  const progress=Math.max(0,Math.min(1,(elapsed-wind+lead)/lead));
+  const lift=Math.sin(Math.PI*progress);
+  const compression=Math.sin(Math.PI*Math.max(0,Math.min(1,(elapsed-wind)/.15)));
+  return {
+    footLift:.125*lift,
+    bodyHeight:.064*lift-.040*compression,
+    lean:.044*lift+.032*compression,
+  };
+}
 export function attackWeight(elapsed,wind,zone){
+  if(zone==='men')return menEntryPose(elapsed,wind).bodyHeight;
   const p=Math.max(0,Math.min(1,(elapsed-wind+.14)/.14));
-  const air=zone==='men'?.058:zone==='smallMen'?.035:0;
+  const air=zone==='smallMen'?.035:0;
   const landing=Math.max(0,Math.min(1,(elapsed-wind)/.16));
-  const compression=zone==='men'?.035:.025;
+  const compression=.025;
   return air*Math.sin(p*Math.PI)-compression*Math.sin(landing*Math.PI);
 }
 // Low-clearance follow-through steps. One foot stays grounded throughout.

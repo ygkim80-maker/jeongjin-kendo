@@ -6,7 +6,7 @@ import {replayActors} from './v3/replay-pose.js';
 import {installGameCharacters} from './v3/game-characters.js';
 import {buildHumanReferees} from './v3/referees.js';
 import {buildCompetitionArena} from './v3/arena.js';
-import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,limitFootReach} from './footwork.js';
+import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,menEntryPose,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -469,6 +469,7 @@ class Fighter {
         hand.y+=lift*.45;
         tip.y+=lift;
       }else this.koteLift=0;
+      if(f.zone==='men'&&!f.training)lean+=menEntryPose(f.elapsed,wind).lean;
       if(f.training){
         // Suburi is upright forward/back footwork, not a match flying entry.
         lean=.018;lunge=0;twist=0;sink=0;frontLift=0;backLift=0;
@@ -561,7 +562,7 @@ class Fighter {
           const retreat=f.zone==='hikiMen'||f.zone==='hikiDo';
           const moving=i===(retreat?0:1);
           const p=clamp((f.elapsed-wind+.14)/.14,0,1);
-          target.y=.05+(moving?Math.sin(p*Math.PI)*(f.zone==='men'?.10:.045):0);
+          target.y=.05+(moving?(f.zone==='men'?menEntryPose(f.elapsed,wind).footLift:Math.sin(p*Math.PI)*.045):0);
         }else if(swing){
           // Slide from the last grounded position rather than teleporting
           // the moving foot to the torso every frame. Keep clearance low.

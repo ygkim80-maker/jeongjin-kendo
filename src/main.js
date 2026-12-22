@@ -143,7 +143,7 @@ function events(){for(const e of match.drain()){
   }
 }}
 function input(){const values=[...held,...[...pointers.values()].flat()];for(const [key,until] of tapUntil)if(match.clock<until)values.push(key);else tapUntil.delete(key);return Object.fromEntries(values.map(k=>[k,true]));}
-function releaseTap(id,key){const startTime=pressStarted.get(id);if(startTime!==undefined&&['forward','back'].includes(key)&&match.clock-startTime<.09)tapUntil.set(key,startTime+.09);pressStarted.delete(id);}
+function releaseTap(id,key){const startTime=pressStarted.get(id);if(startTime!==undefined&&['forward','back','depthFar','depthNear'].includes(key)&&match.clock-startTime<.09)tapUntil.set(key,startTime+.09);pressStarted.delete(id);}
 function scoreCells(points,target,side){
   const first=match.pointSequence[0];
   return Array.from({length:target},(_,i)=>{
@@ -208,8 +208,12 @@ document.querySelectorAll('[data-hold]').forEach(button=>{
 });
 const joystick=$('joystick'),stick=$('joystick-stick');
 function moveStick(event){const box=joystick.getBoundingClientRect(),x=(event.clientX-(box.left+box.width/2))/(box.width/2),y=(event.clientY-(box.top+box.height/2))/(box.height/2),limit=.55;stick.style.transform=`translate(calc(-50% + ${Math.max(-limit,Math.min(limit,x))*22}px),calc(-50% + ${Math.max(-limit,Math.min(limit,y))*22}px))`;pointers.set(event.pointerId,[Math.abs(x)>.22?(x>0?'forward':'back'):null,Math.abs(y)>.22?(y>0?'depthNear':'depthFar'):null].filter(Boolean));}
-joystick.addEventListener('pointerdown',e=>{if(!started||paused||match.finished)return;joystick.setPointerCapture(e.pointerId);moveStick(e);unlock();});joystick.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))moveStick(e);});
+joystick.addEventListener('pointerdown',e=>{if(e.target.closest('button')||!started||paused||match.finished)return;joystick.setPointerCapture(e.pointerId);moveStick(e);unlock();});joystick.addEventListener('pointermove',e=>{if(joystick.hasPointerCapture(e.pointerId))moveStick(e);});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(type,e=>{pointers.delete(e.pointerId);stick.style.transform='translate(-50%,-50%)';});
+joystick.addEventListener('click',e=>{
+  const direction=e.target.closest('button')?.dataset.hold;
+  if(direction&&e.detail===0&&started&&!paused&&!match.finished)tapUntil.set(direction,match.clock+.11);
+});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));
 function syncNames(){const team=$('match-mode').value==='team'||$('start-match-mode').value==='team',boutIndex=match.representative?0:match.team?Math.min(Number(match.bout)||1,match.teamSize)-1:0,index=match.team?rosterInputIndex(boutIndex):boutIndex,slot=match.representative?'대표':teamRoster()[boutIndex]||teamSlots[index];const player=(team?$(`team-player-${index}`).value:$('player-name').value).trim()||(team?`남색 ${slot}`:'수련자'),opponent=(team?$(`team-opponent-${index}`).value:$('opponent-name').value).trim()||(team?`흰색 ${slot}`:'맞수');$('player-label').textContent=player;$('opponent-label').textContent=opponent;dojo?.setNames(player,opponent);competition?.syncNames();}
 ['player-name','opponent-name',...teamSlots.flatMap((_,i)=>[`team-player-${i}`,`team-opponent-${i}`])].forEach(id=>$(id).addEventListener('input',syncNames));

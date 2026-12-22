@@ -35,6 +35,7 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
     }
     if(path==='index.html')expected=expected
       .replace('aria-label="이동 조이스틱"','aria-label="이동 조이스틱 · 앞뒤와 대각선 이동" title="코트 깊이 이동 J / K"')
+       .replace(/<span>후퇴<\/span><b>전진<\/b>/,'<button type="button" class="move-back" data-hold="back" aria-label="후퇴">←</button><button type="button" class="move-forward" data-hold="forward" aria-label="전진">→</button><button type="button" class="move-far" data-hold="depthFar" aria-label="코트 안쪽 이동">↑</button><button type="button" class="move-near" data-hold="depthNear" aria-label="코트 바깥쪽 이동">↓</button>')
       .replace('이동 <b id="control-distance"','이동 <kbd>J / K</kbd> <b id="control-distance"')
       .replace('>단체전 · 3인 승부</option>','>단체전</option>');
     assert.equal(current,expected,path);
@@ -45,7 +46,7 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
   const baseline=normalize(execFileSync('git',['show','v2.1.1:src/main.js'],{encoding:'utf8'}));
   for(const [start,end] of [["const keys=","function syncNames()"],["function action(zone)","function events()"]]){
     const controls=current.slice(current.indexOf(start),current.indexOf(end)).replace("KeyJ:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',","").replace(/pointers.set\(event.pointerId,\[Math.abs\(x\).*?filter\(Boolean\)\);/,"pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');");
-    assert.equal(controls,baseline.slice(baseline.indexOf(start),baseline.indexOf(end)),`preserved controls: ${start}`);
+    assert.equal(controls.replace("e.target.closest('button')||","").replace("joystick.hasPointerCapture(e.pointerId)","pointers.has(e.pointerId)").replace(/joystick.addEventListener\('click',e=>\{[\s\S]*?\n\}\);\n/,""),baseline.slice(baseline.indexOf(start),baseline.indexOf(end)),`preserved controls: ${start}`);
   }
 });
 test('unrigged models cannot masquerade as a complete V3 character',()=>{

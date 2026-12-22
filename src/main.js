@@ -125,7 +125,7 @@ function events(){for(const e of match.drain()){
   if(e.type==='block'){sound('block');verdict(e.counterReady?'머리를 받아냈습니다. 허리로 연결하세요.':e.perfect?'정확한 순간에 받아냈습니다.':'방어 성공. 이제 반격하세요.',e.counterReady?'A를 누르면 받은 자세에서 바로 받아허리로 이어집니다.':`방어를 풀고 ${e.perfect?'여유 있게':'빠르게'} 타격하면 빈틈을 노릴 수 있습니다.`);cue(e.counterReady?'머리 방어 성공 · 받아허리 A':'방어 성공 · 반격의 기회',.9);}
   if(e.type==='swing'){sound('swing');voice(NAMES[e.zone]||'머리','fighter');}
   if(e.type==='point'){
-    lastPoint={player:e.player,zone:e.zone,startX:e.startX,opponentX:e.opponentX,counter:!!e.counter,wristTarget:e.wristTarget};sound('point');judgeCall(REFEREE_CALL[e.zone]||'득점');dojo.impact(e.player,e.zone);if(reduced)dojo.shake=0;hitPause=reduced?0:.035;pointUntil=match.clock+1.8;cueUntil=0;
+    lastPoint={player:e.player,zone:e.zone,startX:e.startX,opponentX:e.opponentX,counter:!!e.counter,contactDepth:e.contactDepth,opponentDepth:e.opponentDepth,wristTarget:e.wristTarget};sound('point');judgeCall(REFEREE_CALL[e.zone]||'득점');dojo.impact(e.player,e.zone);if(reduced)dojo.shake=0;hitPause=reduced?0:.035;pointUntil=match.clock+1.8;cueUntil=0;
     const technique=e.counter?'받아허리':NAMES[e.zone];
     $('point-flash').classList.add('show');$('point-flash').querySelector('span').textContent=`${e.player?'남색 · 수련자':'흰색 · 맞수'} / ${technique}`;
     verdict(e.player?`${technique}, 강타로 한 판.`:`맞수의 ${technique}, 강타로 한 판.`,e.player?'좋은 간격과 기회가 만났습니다. 자세를 회복하며 다음 수를 준비하세요.':'공격 준비 동작을 보고 방어하거나, 거리를 벌려 피해보세요.');
@@ -142,7 +142,7 @@ function events(){for(const e of match.drain()){
     $('resume').classList.add('hidden');$('highlight').classList.toggle('hidden',!lastPoint);$('pause').textContent='대련 종료';competition?.finish(e.winner);
   }
 }}
-function input(){const values=[...held,...pointers.values()];for(const [key,until] of tapUntil)if(match.clock<until)values.push(key);else tapUntil.delete(key);return Object.fromEntries(values.map(k=>[k,true]));}
+function input(){const values=[...held,...[...pointers.values()].flat()];for(const [key,until] of tapUntil)if(match.clock<until)values.push(key);else tapUntil.delete(key);return Object.fromEntries(values.map(k=>[k,true]));}
 function releaseTap(id,key){const startTime=pressStarted.get(id);if(startTime!==undefined&&['forward','back'].includes(key)&&match.clock-startTime<.09)tapUntil.set(key,startTime+.09);pressStarted.delete(id);}
 function scoreCells(points,target,side){
   const first=match.pointSequence[0];
@@ -190,7 +190,7 @@ $('settings-toggle').onclick=()=>{settingsWasPaused=paused;setPaused(true,false)
 $('settings-close').onclick=()=>$('settings-panel').close();$('settings-panel').addEventListener('close',()=>{if(!settingsWasPaused)setPaused(false,false);});
 $('settings-save').onclick=saveSettings;
 const pushButton=document.createElement('button');pushButton.dataset.hold='push';pushButton.innerHTML='몸받음 <kbd>1</kbd>';pushButton.title='상대가 경계선 가까이에 있고 서로 붙었을 때 밀어내기';document.querySelector('.defense-controls').append(pushButton);
-const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'menGuard',Space:'seme',Digit1:'push',ShiftLeft:'guard',ShiftRight:'guard'};
+const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'menGuard',KeyJ:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',Space:'seme',Digit1:'push',ShiftLeft:'guard',ShiftRight:'guard'};
 const pressedCodes=new Set();
 window.addEventListener('keydown',e=>{
   if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('help').open||$('settings-panel').open)return;
@@ -207,7 +207,7 @@ document.querySelectorAll('[data-hold]').forEach(button=>{
   const release=e=>{releaseTap(e.pointerId,pointers.get(e.pointerId));pointers.delete(e.pointerId);};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 });
 const joystick=$('joystick'),stick=$('joystick-stick');
-function moveStick(event){const box=joystick.getBoundingClientRect(),x=(event.clientX-(box.left+box.width/2))/(box.width/2),y=(event.clientY-(box.top+box.height/2))/(box.height/2),limit=.55;stick.style.transform=`translate(calc(-50% + ${Math.max(-limit,Math.min(limit,x))*22}px),calc(-50% + ${Math.max(-limit,Math.min(limit,y))*22}px))`;pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');}
+function moveStick(event){const box=joystick.getBoundingClientRect(),x=(event.clientX-(box.left+box.width/2))/(box.width/2),y=(event.clientY-(box.top+box.height/2))/(box.height/2),limit=.55;stick.style.transform=`translate(calc(-50% + ${Math.max(-limit,Math.min(limit,x))*22}px),calc(-50% + ${Math.max(-limit,Math.min(limit,y))*22}px))`;pointers.set(event.pointerId,[Math.abs(x)>.22?(x>0?'forward':'back'):null,Math.abs(y)>.22?(y>0?'depthNear':'depthFar'):null].filter(Boolean));}
 joystick.addEventListener('pointerdown',e=>{if(!started||paused||match.finished)return;joystick.setPointerCapture(e.pointerId);moveStick(e);unlock();});joystick.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))moveStick(e);});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(type,e=>{pointers.delete(e.pointerId);stick.style.transform='translate(-50%,-50%)';});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));

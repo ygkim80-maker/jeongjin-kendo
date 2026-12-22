@@ -30,8 +30,8 @@ export class Match {
     this.pressure=0; this.opening=0;this.clinchTime=0;this.clinchLimit=2.3;this.forcedRetreat=0;this.stoppage=0;this.pendingPenalty=null; this.aiThink=1.8; this.aiTactic='probe'; this.aiTacticTime=.8; this.lastAiZone=null;this.pointWait=0;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;this.tsubaFight=false;this.foulCooldown=14+this.random()*10;
     this.finished=false; this.winner=null; this.events=[]; this.stats={attacks:0,blocks:0,valid:0,contacts:0,parries:0};this.stance='chudan';this.ceremony=null;
   }
-  fighter(x) { return {x,home:x,velocity:0,state:'idle',elapsed:0,zone:'men',resolved:false,score:0,points:[],warnings:0,guardTime:0,guardHeld:0,guardStyle:0,semeStyle:0,semeSwitch:0,irimi:false,clinch:false,impact:0,counter:false,startDistance:99,pushHeld:false,pushCooldown:0,force:0}; }
-  get distance(){ return this.ai.x-this.player.x; }
+  fighter(x) { return {x,z:0,depthVelocity:0,home:x,velocity:0,state:'idle',elapsed:0,zone:'men',resolved:false,score:0,points:[],warnings:0,guardTime:0,guardHeld:0,guardStyle:0,semeStyle:0,semeSwitch:0,irimi:false,clinch:false,impact:0,counter:false,startDistance:99,pushHeld:false,pushCooldown:0,force:0}; }
+  get distance(){ return Math.hypot(this.ai.x-this.player.x,this.ai.z-this.player.z); }
   get inRange(){return this.distance>=1.25&&this.distance<=2.65;}
   event(type,extra={}){this.events.push({type,...extra});}
   drain(){const e=this.events;this.events=[];return e;}
@@ -51,8 +51,8 @@ export class Match {
   }
   beginCeremony(call='시작'){
     this.ceremony={elapsed:0,call};
-    Object.assign(this.player,{x:-5.35,state:'entry',elapsed:0,velocity:0});
-    Object.assign(this.ai,{x:5.35,state:'entry',elapsed:0,velocity:0});
+    Object.assign(this.player,{x:-5.35,z:0,depthVelocity:0,state:'entry',elapsed:0,velocity:0});
+    Object.assign(this.ai,{x:5.35,z:0,depthVelocity:0,state:'entry',elapsed:0,velocity:0});
     this.event('ceremony',{stage:'enter'});
   }
   stepCeremony(dt){
@@ -75,7 +75,7 @@ export class Match {
     this.player.score=0;this.ai.score=0;this.player.points=[];this.ai.points=[];this.pointSequence=[];this.time=this.roundTime;
   }
   resetExchange(){
-    for(const f of [this.player,this.ai]){f.x=f.home;f.state='idle';f.elapsed=0;f.velocity=0;}
+    for(const f of [this.player,this.ai]){f.x=f.home;f.z=0;f.depthVelocity=0;f.state='idle';f.elapsed=0;f.velocity=0;}
     this.pressure=0;this.opening=0;this.aiThink=1.3;this.aiTactic='probe';this.aiTacticTime=.8;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;
   }
   pushAtBoundary(){
@@ -125,7 +125,12 @@ export class Match {
     // passing through the torso before the referee's decision.
     const contactFloor=CONTACT_RANGE[f.zone]?.[0]??1.05;
     const available=Math.max(0,this.distance-contactFloor),actual=stride>=0?Math.min(stride,available):stride;
-    const old=f.x;f.x=clamp(f.x+(isPlayer?1:-1)*actual,-5.4,5.4);f.velocity=(f.x-old)/dt;
+    const other=isPlayer?this.ai:this.player;
+    const range=this.distance||1;
+    const oldX=f.x,oldZ=f.z;
+    f.x=clamp(f.x+actual*(other.x-f.x)/range,-5.4,5.4);
+    f.z=clamp(f.z+actual*(other.z-f.z)/range,-3.15,3.15);
+    f.velocity=(f.x-oldX)/dt;f.depthVelocity=(f.z-oldZ)/dt;
   }
   attack(zone){
     if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false;
@@ -220,6 +225,10 @@ export class Match {
       p.velocity=direction*(p.state==='guard'?.85:p.irimi?1.26:p.state==='seme'?0:2.2);
       p.x=clamp(p.x+p.velocity*dt,-5.4,a.x-1.05);
     }
+    p.depthVelocity=['idle','guard','seme'].includes(p.state)
+      ? ((input.depthNear?1:0)-(input.depthFar?1:0))*1.8 : 0;
+    p.z=clamp(p.z+p.depthVelocity*dt,-3.15,3.15);
+    a.depthVelocity=0;
     if(input.push&&!p.pushHeld)this.pushAtBoundary();
     p.pushHeld=!!input.push;
     if(this.forcedRetreat>0){
@@ -263,6 +272,9 @@ export class Match {
         this.aiTacticTime=.45+this.random()*1.15;
         if(this.aiTactic==='guard'){this.aiGuard=.34+this.random()*.42;a.state='guard';a.elapsed=0;}
       }
+      const depthTarget=clamp(p.z+(this.aiTactic==='pressure'?.65:this.aiTactic==='retreat'?-.65:0),-3.15,3.15);
+      a.depthVelocity=clamp((depthTarget-a.z)*2,-1.35,1.35);
+      a.z=clamp(a.z+a.depthVelocity*dt,-3.15,3.15);
       const target=this.aiTactic==='retreat'?2.9:this.aiTactic==='pressure'?1.76:2.25;
       const delta=this.distance-target;
       const pace=.72+this.level*.035,speed=delta>.12?-pace:delta<-.18?pace*.88:Math.sin(this.clock*2.1)*(.14+this.level*.009);
@@ -335,7 +347,7 @@ export class Match {
     const wristTarget=zone==='kote'&&other.state==='attack'&&['men','smallMen'].includes(other.zone)
       ? {zone:other.zone,elapsed:other.elapsed,x:other.x}:null;
     other.state='hit';other.elapsed=0;other.impact=1;
-    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX,wristTarget});
+    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX,contactDepth:f.z,opponentDepth:other.z,wristTarget});
   }
   end(){this.finished=true;const p=this.team?this.teamScore.player:this.player.score,a=this.team?this.teamScore.ai:this.ai.score;this.winner=p===a?'draw':p>a?'player':'ai';this.event('end',{winner:this.winner});}
 }

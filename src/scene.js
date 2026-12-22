@@ -418,7 +418,7 @@ class Fighter {
   }
   update(f,time,dt,player,level,pointWait,stance,opponent){
     this.frameState=f;this.frameWind=strikeWind(f.zone,player,level);
-    this.root.position.x=f.x;this.root.rotation.y=player?Math.PI/2:-Math.PI/2;
+    this.root.position.x=f.x;this.root.rotation.y=opponent?Math.atan2(opponent.x-f.x,(opponent.z??0)-(f.z??0)):player?Math.PI/2:-Math.PI/2;
     const wind=strikeWind(f.zone,player,level);
     // Every committed cut exits on a lane beside the opponent instead of
     // stopping in front of them or visually passing through their body.
@@ -432,12 +432,14 @@ class Fighter {
     const finishActive=f.state==='attack'&&isPassingCut(f.zone)&&f.contactX!=null&&f.elapsed>=wind;
     if(finishActive){
       const finish=strikeFinish(f.elapsed,wind,f.contactGap,f.zone);
-      this.finishOffset=f.contactX+(player?1:-1)*finish.forward-f.x;
-      this.finishLane=(player?-1:1)*finish.lateral;
+      const heading=this.finishHeading??=this.root.rotation.y;
+      this.finishOffset=f.contactX+Math.sin(heading)*finish.forward-Math.cos(heading)*finish.lateral-f.x;
+      this.finishLane=Math.cos(heading)*finish.forward-Math.sin(heading)*finish.lateral;
       this.passOffset=this.finishLane;
       const turn=smooth((f.elapsed-wind)/.12);
-      this.root.rotation.y+= (f.zone==='kote'?.19:Math.atan2(1.30,f.contactGap+.62))*turn;
+      this.root.rotation.y=heading+ (f.zone==='kote'?.19:Math.atan2(1.30,f.contactGap+.62))*turn;
     }else{
+      this.finishHeading=null;
       this.finishOffset=mix(this.finishOffset??0,0,1-Math.exp(-dt*5));
       // Return both axes together as well; postponing z until x had returned
       // created a second right-angle movement at the end of every exchange.
@@ -448,7 +450,7 @@ class Fighter {
     const circling=f.state==='seme'&&!f.training;
     const depthTarget=circling?(player?-1:1)*.16*smooth(f.elapsed/.22)*(1-smooth((f.elapsed-.25)/.35)):0;
     this.pressureDepth=mix(this.pressureDepth??0,depthTarget,1-Math.exp(-dt*10));
-    this.root.position.z+=this.pressureDepth;
+    this.root.position.z=clamp(this.root.position.z+(f.z??0)+this.pressureDepth,-3.45,3.45);
     // 상단세는 손을 이마 위에 두고 죽도 끝을 등 뒤로 충분히 눕힌다.
     const restHand=stance==='jodan'?V(0,1.98,.04):V(0,1.19,.38),restTip=stance==='jodan'?V(0,2.68,-.95):V(0,1.64,1.42);
     let hand=restHand.clone(),tip=restTip.clone(),lean=0,lunge=0,twist=0,sink=0,frontLift=0,backLift=0,frontOffset=0,backOffset=0;
@@ -517,8 +519,9 @@ class Fighter {
     const visualSpeed=(this.root.position.x-(this.previousRootX??this.root.position.x))/Math.max(dt,.001);
     this.previousRootX=this.root.position.x;
     // Attack feet use their own action timeline, never the global walking sine.
-    const walking=f.state!=='attack'&&(Math.abs(f.velocity)>.08||Math.abs(visualSpeed)>.08);
-    const gait=Math.sin(time*9)*(walking?.10:0);
+    const walking=f.state!=='attack'&&(Math.hypot(f.velocity,f.depthVelocity??0)>.08||Math.abs(visualSpeed)>.08);
+    this.walkPhase=(this.walkPhase??0)+dt*Math.hypot(f.velocity,f.depthVelocity??0)*6;
+    const gait=Math.sin(this.walkPhase)*(walking?.10:0);
     this.pelvis.rotation.z=walking?Math.sin(time*9)*.008:0;
     // Torso lean must not pitch the entire lower body like a rigid plank.
     this.pelvis.rotation.x=-this.pose.lean;

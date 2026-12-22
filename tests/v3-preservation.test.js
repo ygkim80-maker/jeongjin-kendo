@@ -17,6 +17,8 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
         .replace("const counter=(zone==='do'||zone==='gyakuDo')&&","const counter=zone==='do'&&")
         .replace(/^    const wristTarget=zone==='kote'.*\n.*:null;\n/m,'')
         .replace('opponentX:f.opponentX,contactDepth:f.z,opponentDepth:other.z,wristTarget});','opponentX:f.opponentX});')
+        .replace(/^    const scoringChance=.*\n/m,'')
+        .replace('if(this.random()>scoringChance){','if(this.random()>quality){')
         .replace('if(!this.practice&&this.stoppage<=0){this.time','if(!this.practice){this.time')
         .replace(/^    if\(isPassingCut\(zone\)\)\{f\.contactX=f\.x;f\.contactGap=this\.distance;\}\n/m,'')
         .replace(/  engageTsuba\([^\n]*\n[\s\S]*?(?=  beginCeremony\()/,'')

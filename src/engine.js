@@ -339,7 +339,8 @@ export class Match {
     // distance instead of being structurally unable to earn an ippon.
     const tsuki=zone==='tsuki';
     const quality=clamp(baseQuality+centre+(isPlayer?this.pressure*.14:0)-(tsuki?.49:0),tsuki?.08:.18,.92);
-    if(this.random()>quality){
+    const scoringChance=isPlayer&&!this.practice?quality*.5:quality;
+    if(this.random()>scoringChance){
       other.impact=.16;this.event('contact',{player:isPlayer,zone,reason:'타격은 닿았지만 기검체일치가 부족합니다.'});return;
     }
     if(isPlayer)this.stats.contacts++;

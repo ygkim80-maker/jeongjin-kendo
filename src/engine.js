@@ -223,7 +223,7 @@ export class Match {
       p.guardHeld=(input.guard||input.menGuard)?.24:Math.max(0,p.guardHeld-dt);
       const move=(input.forward?1:0)-(input.back?1:0),direction=input.back?-1:p.irimi?1:move;
       p.velocity=direction*(p.state==='guard'?.85:p.irimi?1.26:p.state==='seme'?0:2.2);
-      p.x=clamp(p.x+p.velocity*dt,-5.4,a.x-1.05);
+      p.x=clamp(p.x+p.velocity*dt,-5.4,5.4);
     }
     p.depthVelocity=['idle','guard','seme'].includes(p.state)
       ? ((input.depthNear?1:0)-(input.depthFar?1:0))*1.8 : 0;
@@ -233,7 +233,7 @@ export class Match {
     p.pushHeld=!!input.push;
     if(this.forcedRetreat>0){
       this.forcedRetreat-=dt;p.clinch=a.clinch=false;p.state='idle';a.state='idle';
-      p.x=clamp(p.x-dt*2.0,-5.4,a.x-1.05);a.x=clamp(a.x+dt*2.0,p.x+1.05,5.4);
+      p.x=clamp(p.x-Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4);a.x=clamp(a.x+Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4);
       if(this.forcedRetreat<=0)this.event('separate');return;
     }
     if(this.tsubaFight){
@@ -278,7 +278,7 @@ export class Match {
       const target=this.aiTactic==='retreat'?2.9:this.aiTactic==='pressure'?1.76:2.25;
       const delta=this.distance-target;
       const pace=.72+this.level*.035,speed=delta>.12?-pace:delta<-.18?pace*.88:Math.sin(this.clock*2.1)*(.14+this.level*.009);
-      a.velocity=speed;a.x=clamp(a.x+speed*dt,p.x+1.05,5.4);
+      a.velocity=speed*Math.sign(a.x-p.x);a.x=clamp(a.x+a.velocity*dt,-5.4,5.4);
       this.aiThink-=dt;
       if(this.aiThink<=0&&this.distance<2.55&&this.opening===0&&this.aiTactic!=='retreat'&&this.random()<clamp(.50+this.level*.045,.54,.94)){this.aiAttack();this.event('warning',{zone:a.zone});}
     }
@@ -299,7 +299,16 @@ export class Match {
         if(f.elapsed>wind+recovery){f.state='idle';f.elapsed=0;if(!isPlayer)this.aiThink=(DIFFICULTY[this.level]?.attackDelay ?? 1)+this.random()*.8;}
       }else if(f.state==='hit'&&f.elapsed>.48){f.state='idle';f.elapsed=0;}
     }
-    p.x=clamp(p.x,-5.4,a.x-1.05);a.x=clamp(a.x,p.x+1.05,5.4);
+    const gap=this.distance;
+    if(gap<1.05){
+      const dx=gap>1e-6?(a.x-p.x)/gap:1;
+      const dz=gap>1e-6?(a.z-p.z)/gap:0;
+      const correction=(1.05-gap)/2;
+      p.x=clamp(p.x-dx*correction,-5.4,5.4);
+      a.x=clamp(a.x+dx*correction,-5.4,5.4);
+      p.z=clamp(p.z-dz*correction,-3.15,3.15);
+      a.z=clamp(a.z+dz*correction,-3.15,3.15);
+    }
     this.considerRoughPlay(dt);
   }
   resolve(f,other,isPlayer){

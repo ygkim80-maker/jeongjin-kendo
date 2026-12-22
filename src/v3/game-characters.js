@@ -46,11 +46,19 @@ export async function installGameCharacters(dojo){
     for(const sign of [-1,1]){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([sign*.08,.025,.09,sign*.22,.025,.04,sign*.245,-.18,.11,sign*.09,-.17,.15],3));g.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();const flap=new T.Mesh(g,tareMaterial);flap.castShadow=true;rig.mesh.add(flap);
     }
-    adapters.push({fighter,rig,group,feet:new GroundedKendoFeet()});
+    adapters.push({fighter,rig,group,white:fighter.side==='white',feet:new GroundedKendoFeet()});
   }
   const officials=await installTexturedOfficials(dojo);
   const badge=document.getElementById('release-version');if(badge)badge.textContent=`정진 v${RELEASE_VERSION}`;
+  const uniformSelect=document.getElementById('opponent-uniform');
   function update(dt){
+    const opponent=adapters[1];
+    const white=uniformSelect?.value!=='navy';
+    if(opponent.white!==white){
+      opponent.white=white;
+      clothColor(opponent.rig.mesh.material,white);
+      opponent.rig.mesh.material.needsUpdate=true;
+    }
     dojo.scene.updateMatrixWorld(true);
     officials.update();
     for(const {fighter:f,rig,feet:ground} of adapters){

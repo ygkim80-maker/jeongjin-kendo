@@ -31,8 +31,15 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
         .replace(/    const other=isPlayer\?this.ai:this.player;\n    const range=this.distance\|\|1;[\s\S]*?f.depthVelocity=\(f.z-oldZ\)\/dt;/,'    const old=f.x;f.x=clamp(f.x+(isPlayer?1:-1)*actual,-5.4,5.4);f.velocity=(f.x-old)/dt;')
         .replace(/    p.depthVelocity=\['idle','guard','seme'\][\s\S]*?    a.depthVelocity=0;\n/,'')
         .replace(/      const depthTarget=.*\n.*a.depthVelocity=.*\n.*a.z=clamp.*\n/,'');
+      current=current
+        .replace('p.x=clamp(p.x+p.velocity*dt,-5.4,5.4);','p.x=clamp(p.x+p.velocity*dt,-5.4,a.x-1.05);')
+        .replace('a.velocity=speed*Math.sign(a.x-p.x);a.x=clamp(a.x+a.velocity*dt,-5.4,5.4);','a.velocity=speed;a.x=clamp(a.x+speed*dt,p.x+1.05,5.4);')
+        .replace('p.x-Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4','p.x-dt*2.0,-5.4,a.x-1.05')
+        .replace('a.x+Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4','a.x+dt*2.0,p.x+1.05,5.4')
+        .replace(/    const gap=this.distance;\n    if\(gap<1\.05\)\{[\s\S]*?\n    \}/,'    p.x=clamp(p.x,-5.4,a.x-1.05);a.x=clamp(a.x,p.x+1.05,5.4);');
       expected=outsideClash(expected);
     }
+    if(path==='index.html')current=current.replace(/<label>상대 도복.*?<\/label>/,'');
     if(path==='index.html')expected=expected
       .replace('aria-label="이동 조이스틱"','aria-label="이동 조이스틱 · 앞뒤와 대각선 이동" title="코트 깊이 이동 J / K"')
        .replace(/<span>후퇴<\/span><b>전진<\/b>/,'<button type="button" class="move-back" data-hold="back" aria-label="후퇴">←</button><button type="button" class="move-forward" data-hold="forward" aria-label="전진">→</button><button type="button" class="move-far" data-hold="depthFar" aria-label="코트 안쪽 이동">↑</button><button type="button" class="move-near" data-hold="depthNear" aria-label="코트 바깥쪽 이동">↓</button>')
@@ -45,7 +52,7 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
   const current=normalize(readFileSync(new URL('../src/main.js',import.meta.url),'utf8'));
   const baseline=normalize(execFileSync('git',['show','v2.1.1:src/main.js'],{encoding:'utf8'}));
   for(const [start,end] of [["const keys=","function syncNames()"],["function action(zone)","function events()"]]){
-    const controls=current.slice(current.indexOf(start),current.indexOf(end)).replace("KeyJ:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',","").replace(/pointers.set\(event.pointerId,\[Math.abs\(x\).*?filter\(Boolean\)\);/,"pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');");
+    const controls=current.slice(current.indexOf(start),current.indexOf(end)).replace("KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',","").replace(/pointers.set\(event.pointerId,\[Math.abs\(x\).*?filter\(Boolean\)\);/,"pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');");
     assert.equal(controls.replace("e.target.closest('button')||","").replace("joystick.hasPointerCapture(e.pointerId)","pointers.has(e.pointerId)").replace(/joystick.addEventListener\('click',e=>\{[\s\S]*?\n\}\);\n/,""),baseline.slice(baseline.indexOf(start),baseline.indexOf(end)),`preserved controls: ${start}`);
   }
 });

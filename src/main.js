@@ -103,7 +103,7 @@ function action(zone){
 }
 function events(){for(const e of match.drain()){
   if(e.type==='warning'){
-    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'↑ 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
+    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'SPACE 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
     cue(`${NAMES[e.zone]} 공격이 옵니다 · ${defenseKey}`,1.1);
   }
   if(e.type==='ceremony'){cue('입장 · 세 발 · 인사',1.35);}
@@ -191,7 +191,7 @@ $('settings-toggle').onclick=()=>{settingsWasPaused=paused;setPaused(true,false)
 $('settings-close').onclick=()=>$('settings-panel').close();$('settings-panel').addEventListener('close',()=>{if(!settingsWasPaused)setPaused(false,false);});
 $('settings-save').onclick=saveSettings;
 const pushButton=document.createElement('button');pushButton.dataset.hold='push';pushButton.innerHTML='몸받음 <kbd>1</kbd>';pushButton.title='상대가 경계선 가까이에 있고 서로 붙었을 때 밀어내기';document.querySelector('.defense-controls').append(pushButton);
-const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'menGuard',KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',Space:'seme',Digit1:'push',ShiftLeft:'guard',ShiftRight:'guard'};
+const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'depthFar',KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',Space:'menGuard',Digit1:'push',Digit2:'seme',ShiftLeft:'guard',ShiftRight:'guard'};
 const pressedCodes=new Set();
 window.addEventListener('keydown',e=>{
   if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('help').open||$('settings-panel').open)return;

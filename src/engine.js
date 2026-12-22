@@ -341,7 +341,6 @@ export class Match {
     }
     // 닿았다고 자동 유효타는 아니다. 중심·압박·반격 여부가 부족하면
     // 접촉으로 끝나므로 초급 대련도 몇 번의 공방을 거치게 된다.
-    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     const centre=this.distance>=1.38&&this.distance<=2.35?.10:0;
     const baseQuality=f.counter?.90:this.opening>0?.76:(isPlayer?.54:(.31+this.level*.034));
     // Tsuki is deliberately scarce, but it can score cleanly at the correct
@@ -352,6 +351,7 @@ export class Match {
     if(this.random()>scoringChance){
       other.impact=.16;this.event('contact',{player:isPlayer,zone,reason:'타격은 닿았지만 기검체일치가 부족합니다.'});return;
     }
+    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     if(isPlayer)this.stats.contacts++;
     f.score++;f.points.push(zone);this.pointSequence.push({side:isPlayer?'player':'ai',zone});if(isPlayer)this.stats.valid++;
     const wristTarget=zone==='kote'&&other.state==='attack'&&['men','smallMen'].includes(other.zone)

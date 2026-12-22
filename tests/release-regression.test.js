@@ -39,9 +39,9 @@ test('live-game finish contacts first and advances along a smooth shoulder-clear
     for(let e=.30;e<1.03;e+=.01){const p=strikeFinish(e,.24,gap);assert.ok(Math.abs(p.lateral/p.forward-ratio)<1e-8,'lateral travel must never finish before forward travel and form a corner');}
   }
 });
-test('live match finishes a reachable cut without freezing the clock',()=>{
+test('a reachable non-scoring cut recovers without entering the passing lane',()=>{
   const m=new Match(()=>.99);m.reset({practice:true});m.player.x=-1;m.ai.x=1.5;
   assert.equal(m.attack('men'),true);
   for(let i=0;i<240;i++)m.step(1/120);
-  assert.ok(m.player.contactX!=null);assert.equal(m.player.state,'idle');assert.ok(m.clock>1.9);
+  assert.equal(m.player.score,0);assert.equal(m.player.contactX,null);assert.equal(m.player.state,'idle');assert.ok(m.clock>1.9);
 });

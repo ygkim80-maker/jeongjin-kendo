@@ -426,7 +426,7 @@ class Fighter {
     // Each finish has its own lane: a big men clears furthest, kote stays
     // compact, and waist cuts arc around the opponent rather than through it.
     const passWidth=f.zone==='men'?.92:f.zone==='smallMen'?.74:f.zone==='kote'?.58:['do','gyakuDo'].includes(f.zone)?.76:f.zone==='hikiDo'?.52:.66;
-    const passTarget=f.training||(isPassingCut(f.zone)&&f.contactX==null)?0:(player?-1:1)*passWidth*passProgress;
+    const passTarget=f.training||f.contactX==null?0:(player?-1:1)*passWidth*passProgress;
     this.passOffset=mix(this.passOffset??0,passTarget,1-Math.exp(-dt*(f.state==='attack'?22:7)));
     this.root.position.z=this.passOffset;
     const finishActive=f.state==='attack'&&isPassingCut(f.zone)&&f.contactX!=null&&f.elapsed>=wind;

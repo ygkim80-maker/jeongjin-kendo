@@ -1,5 +1,67 @@
 # Release history
 
+## 정진 v2.1.1
+
+- Pause match time and reject attack input during penalty stoppages. Open the passing lane only after a cut clears the block, evasion, and parry checks.
+
+- Refine big and small men timing from the supplied head-strike montage. Join the lift and downswing without an abrupt hand-direction change, align torso commitment with the downswing, and retain the contact key and late follow-through.
+- Use the same preparation key in the game and motion reviewer.
+
+## 정진 v2.1.0 — 2026-12-14
+
+- Expose 3/5-member team selection in the intro and preserve the exact senpo/chuken/taisho and senpo/second/chuken/fukusho/taisho roster orders. Retain saved team sizes and the existing bout/scoring engine.
+- Add game-format eight-country individual and team knockout tournaments with country selection, visible quarterfinal/semifinal/final brackets, next-round play, explicit automatic results for other matches, draw replays and final champion results. This is a fictional game draw, not official WKC results/rules.
+- Preserve all v2.0.5 drive, replay, body-check/F1, WKC signage and previous model changes. Keep the last point's counter flag when replaying kaeshi-do; provide a replay contact-freeze control for visual checks.
+- The supplied kaeshi-do video confirms the existing men-guard → A counter workflow. See reference notes; this is not a claim that current motion reproduces that athlete exactly.
+
+## 정진 v2.0.5 — 2026-12-14
+
+- Carry momentum through contact using a nonzero starting slope on the shared forward/lateral finish curve. Keep the forward grip and torso drive through early run-out instead of restoring the idle arms while the body glides away. Existing foot-controller code and waist swing direction definitions are unchanged; training retains its shorter recovery.
+- Remove residual source handle triangles that could deform beside the real rigid shinai. Reconstruct replay contact positions from the recorded attack instead of stale live fighter fields. Add an actual highlight replay control to the action reviewer for regression checks.
+- Replace main, side and floor selection-trial signage with the requested `World Kendo Championships` / `2027 WKC` labels. This is user-directed game scenery, not an assertion of official event affiliation.
+- Give `1` body-check its own highlighted/touch button instead of lighting wrist/do defense. Existing boundary-shove rules and F1 intro return remain unchanged; the preservation test permits only these exact UI edits.
+- Validation: 28 automated tests including momentum, committed grip, source-handle removal, replay isolation, boundary shove and previous feature preservation; production build. Visual quality is assessed separately in the public application.
+
+## 정진 v2.0.4 — 2026-12-14
+
+- Replace the outward elbow pole with a forward folding, shoulder-to-grip constrained elbow solve. Keep both hands on the common handle through overhead actions.
+- Make the men preparation compact and make men/small-men/kote/hiki-men hand height descend monotonically after preparation. Retain the separate do/gyaku-do/kaeshi-do arcs and existing contact timing.
+- Stop filtering the already sampled attack hand/tip a second time in the renderer; the displayed blade now follows the attack key directly instead of lagging its contact pose.
+- Retain the v2.0.3 attached tare/name panels, v2.0.2 feet/finish, human officials and original rule/input preservation. Validation: 25 tests including overhead downswing and inward elbow constraints, plus production build. Visual review remains separate from these numeric checks.
+
+## 정진 v2.0.3 — 2026-12-13
+
+- Hide the old procedural model's duplicate name plane while continuing to share its live name material. Move the replacement name panel and side tare flaps back onto the hakama front instead of leaving black plates suspended ahead of the waist. No action, rule or input changes.
+
+## 정진 v2.0.2 — 2026-12-13
+
+- Fix the L-shaped run-out: lateral and forward travel now share one progress curve through the complete finish; return both axes together. Preserve contact-first timing and waist swing definitions.
+- Preserve world-space support contacts during diagonal travel, drive follow-through steps by floor distance, and discard stale foot anchors at exchange resets.
+- Separate vertical hakama drape from shin stretching and counter torso pitch below the waist. Lock the padded glove centres to the shared shinai grip and exclude them from white-shirt recoloring.
+- Correct the action review to include the engine's full 0.85-second passing recovery instead of truncating it to 0.29 seconds. Remove the foreground chief from player motion review; retain the separate official view and all officials in the actual game.
+- Gather the driving rear foot during the latter half of entry and limit its reach under the widening hem, preventing an isolated bare foot from being left behind the garment.
+- Record observations from the supplied world-championship clip in `docs/WORLD-CHAMPIONSHIP-REFERENCE.md`. Close-contact outcomes, mobile performance and fully authored hand anatomy remain future work. Automated validation: 24 tests and production build.
+
+## 정진 v2.0.1 — 2026-12-10
+
+- December 13 verification: isolate officials from foreground players in the action reviewer, visually check both flag signals and smoke the public full game. All 21 tests and production build pass; preserve original main production. This remains a stylized runtime rig, below the intro key-art quality target.
+
+- Replace authored referee body silhouettes with a free CC0 textured human asset and a seven-bone arm rig; keep independent flag pivots, recolor the tie red and retain three officials.
+- Raise the continuous hakama waist under the do, broaden its pleated hem and remove the underlying split-trouser/hip surface. Enlarge the men further and add side tare flaps; retain the thick do silhouette and grounded low-clearance feet.
+- Replace the side-step-then-forward finish with a continuous diagonal after contact. Forward and lateral motion begin together, with a restrained body turn toward the pass. Contact timing and waist swing directions remain unchanged.
+- Preserve v2.0.0 at tag `jeongjin-v2.0.0` before this follow-up. New asset provenance is recorded alongside the source model.
+
+## 정진 v2.0.0 개편 — 2026-12-10
+
+- Public version naming follows the user's v1 baseline / v2 major remodel convention. Existing historical v2.1.x tags are retained; use release tag `jeongjin-v2.0.0` for this remodel.
+- Connect the detailed free kendoka candidate to the full existing game's action targets, including all eight attacks, kaeshi-do, guards, stances, seme, clinch, entry, bow and training. Preserve engine, input, roster and training logic against historical v2.1.1.
+- Replace trouser-like lower geometry with one continuous pleated hakama, enlarge the men and thicken the do silhouette. Retain bare-foot coloring. Use a 19-bone cage and independently grounded, bounded low-clearance feet; preserve exact local joint matrices under parent scaling.
+- Replace the referee silhouettes with tailored slim sleeves, shaped faces/hair, grey trousers, black socks, white shirts and red ties. Preserve three referees and independent red/white flag pivots.
+- Replace the old dojo with a tournament court, bleachers, officials' desk and ceiling lighting. Remove arena brand slogans; use the requested 2027 world-championship national-team-trials setting.
+- Provide a full action review at `/v3-lab.html`; root `/` remains the complete game. The key art remains the visual target, not a claim that the real-time scene matches its quality.
+- Validation: 20 automated tests and production build; browser checks of action selection/poses, 5-member team start, pause, and automatic training 10/10 completion. Desktop review displayed approximately 16.7ms average frame interval; mobile hardware remains unverified.
+- Deploy only the separate `jeongjin-kendo-v3` project from `codex/v3-character-animation`. Existing main production stays separate.
+
 ## v2.1.1 — 2026-12-08
 
 - Replace the standalone underlined training link with an equal-sized rectangular button beside free practice. Keep the main start button on its own full-width row.

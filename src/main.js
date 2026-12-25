@@ -2,6 +2,8 @@ import './style.css';
 import './intro-training.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
 import {Dojo} from './scene.js';
+import {installCompetitionUI} from './competition-ui.js';
+import {teamOrder} from './competition.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(sessionStorage.getItem('jeongjin-sw-reloaded')==='20261208-v2.1.1')return;
@@ -30,6 +32,7 @@ const REFEREE_CALL={men:'머리',smallMen:'머리',hikiMen:'머리',kote:'손목
 const held=new Set(),pointers=new Map();
 const pressStarted=new Map(),tapUntil=new Map();
 let dojo,started=false,paused=false,muted=false,context=null,last=0,uiTime=0,hitPause=0,cueUntil=0,pointUntil=0,buffer=null,lastPoint=null,refereeTimer=null;
+let competition=null;
 let koreanVoices=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function error(message){$('error').classList.remove('hidden');$('error').textContent=message;}
@@ -65,23 +68,24 @@ function voice(text,role='referee'){
 }
 function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),500);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
-function teamModeLabel(){const size=Number($('team-size').value)||3;const option=$('start-match-mode').querySelector('option[value="team"]');option.textContent=`단체전 · ${size}인 승부`;}
 function readSettings(){try{return JSON.parse(localStorage.getItem('jeongjin-settings')||'{}');}catch{return {};}}
 function saveSettings(){
-  const data={matchMode:$('match-mode').value,teamSize:Number($('team-size').value),difficulty:Number($('difficulty').value),player:$('player-name').value,opponent:$('opponent-name').value,teamPlayers:teamSlots.map((_,i)=>$(`team-player-${i}`).value),teamOpponents:teamSlots.map((_,i)=>$(`team-opponent-${i}`).value)};
-  localStorage.setItem('jeongjin-settings',JSON.stringify(data));$('start-match-mode').value=data.matchMode;$('start-difficulty').value=String(data.difficulty);teamModeLabel();syncNames();verdict('설정을 저장했습니다.',data.matchMode==='team'?`첫 화면에 단체전 · ${data.teamSize}인 승부로 반영됩니다.`:'개인전 선수 설정이 반영됐습니다.');$('settings-panel').close();
+  const data={opponentUniform:document.getElementById("opponent-uniform").value,matchMode:$('match-mode').value,teamSize:Number($('team-size').value),difficulty:Number($('difficulty').value),player:$('player-name').value,opponent:$('opponent-name').value,teamPlayers:teamSlots.map((_,i)=>$(`team-player-${i}`).value),teamOpponents:teamSlots.map((_,i)=>$(`team-opponent-${i}`).value)};
+  localStorage.setItem('jeongjin-settings',JSON.stringify(data));$('start-match-mode').value=data.matchMode;$('start-difficulty').value=String(data.difficulty);syncNames();verdict('설정을 저장했습니다.',data.matchMode==='team'?'첫 화면의 단체전 인원에 반영됩니다.':'개인전 선수 설정이 반영됐습니다.');$('settings-panel').close();
 }
 function restoreSettings(){
-  const data=readSettings();if(!Object.keys(data).length){teamModeLabel();return;}
-  $('match-mode').value=data.matchMode||'solo';$('start-match-mode').value=data.matchMode||'solo';$('team-size').value=String(data.teamSize||3);$('difficulty').value=String(data.difficulty||3);$('start-difficulty').value=String(data.difficulty||3);$('player-name').value=data.player||'수련자';$('opponent-name').value=data.opponent||'맞수';teamSlots.forEach((_,i)=>{$(`team-player-${i}`).value=data.teamPlayers?.[i]||`남색 ${teamSlots[i]}`;$(`team-opponent-${i}`).value=data.teamOpponents?.[i]||`흰색 ${teamSlots[i]}`;});teamModeLabel();
+  document.getElementById('opponent-uniform').value=readSettings().opponentUniform==='navy'?'navy':'white';
+  const data=readSettings();if(!Object.keys(data).length){return;}
+  $('match-mode').value=data.matchMode||'solo';$('start-match-mode').value=data.matchMode||'solo';$('team-size').value=String(data.teamSize||3);$('difficulty').value=String(data.difficulty||3);$('start-difficulty').value=String(data.difficulty||3);$('player-name').value=data.player||'수련자';$('opponent-name').value=data.opponent||'맞수';teamSlots.forEach((_,i)=>{$(`team-player-${i}`).value=data.teamPlayers?.[i]||`남색 ${teamSlots[i]}`;$(`team-opponent-${i}`).value=data.teamOpponents?.[i]||`흰색 ${teamSlots[i]}`;});
 }
-function start(practice=false){
+function start(practice=false,continueTournament=false){
+  if(!continueTournament){if(!practice&&competition?.begin())return;competition?.leave();}
   if(!dojo)return;
   unlock();clearInput();lastPoint=null;$('highlight').classList.add('hidden');const team=$('start-match-mode').value==='team',teamSize=Number($('team-size').value),ruleSet=$('rule-set').value,level=Number($('start-difficulty').value);$('match-mode').value=team?'team':'solo';match.reset({level,practice,team,teamSize,ruleSet});syncNames();started=true;paused=false;hitPause=0;cueUntil=0;pointUntil=0;
   $('overlay').classList.add('hidden');$('pause-overlay').classList.add('hidden');$('point-flash').classList.remove('show');$('pause').textContent='일시정지  ESC';
   $('timer').previousElementSibling.textContent=practice?'자유 수련 · 타격 연습':team?`단체전 · ${teamSize}인 승부`:ruleSet==='standard'?'표준전 · 4분 · 2본 선취':'초급전 · 3분 · 2본 선취';$('match-title').textContent=team?'제1도장 · 단체 대련':ruleSet==='standard'?'제1도장 · 표준 대련':'제1도장 · 초급 대련';
   verdict('입장 · 3보 · 인사','양 끝에서 들어와 짧게 인사한 뒤, 흰 선에서 죽도를 꺼내 중단세로 정렬합니다.');
-  match.beginCeremony();updateUI();
+  match.beginCeremony();updateUI();competition?.decorate();
 }
 function setPaused(value,announce=true){
   if(!started||match.finished)return;paused=value;clearInput();
@@ -89,7 +93,7 @@ function setPaused(value,announce=true){
   $('pause-overlay').classList.toggle('hidden',!value);$('pause-title').textContent='잠시, 호흡을 고르세요.';$('result-detail').textContent='대련 시간과 선수의 움직임이 멈춰 있습니다.';$('resume').classList.remove('hidden');
   $('pause').textContent=value?'계속하기  ESC':'일시정지  ESC';
 }
-function returnToIntro(){clearInput();started=false;paused=false;match.reset();$('overlay').classList.remove('hidden');$('pause-overlay').classList.add('hidden');$('point-flash').classList.remove('show');$('pause').textContent='일시정지  ESC';}
+function returnToIntro(){competition?.leave();clearInput();started=false;paused=false;match.reset();$('overlay').classList.remove('hidden');$('pause-overlay').classList.add('hidden');$('point-flash').classList.remove('show');$('pause').textContent='일시정지  ESC';}
 function verdict(title,detail){$('verdict').textContent=title;$('verdict-detail').textContent=detail;$('live-verdict').textContent=title;}
 function cue(text,duration=1.1){$('cue').textContent=text;cueUntil=match.clock+duration;$('cue').classList.add('show');}
 function action(zone){
@@ -99,7 +103,7 @@ function action(zone){
 }
 function events(){for(const e of match.drain()){
   if(e.type==='warning'){
-    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'↑ 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
+    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'SPACE 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
     cue(`${NAMES[e.zone]} 공격이 옵니다 · ${defenseKey}`,1.1);
   }
   if(e.type==='ceremony'){cue('입장 · 세 발 · 인사',1.35);}
@@ -122,7 +126,7 @@ function events(){for(const e of match.drain()){
   if(e.type==='block'){sound('block');verdict(e.counterReady?'머리를 받아냈습니다. 허리로 연결하세요.':e.perfect?'정확한 순간에 받아냈습니다.':'방어 성공. 이제 반격하세요.',e.counterReady?'A를 누르면 받은 자세에서 바로 받아허리로 이어집니다.':`방어를 풀고 ${e.perfect?'여유 있게':'빠르게'} 타격하면 빈틈을 노릴 수 있습니다.`);cue(e.counterReady?'머리 방어 성공 · 받아허리 A':'방어 성공 · 반격의 기회',.9);}
   if(e.type==='swing'){sound('swing');voice(NAMES[e.zone]||'머리','fighter');}
   if(e.type==='point'){
-    lastPoint={player:e.player,zone:e.zone,startX:e.startX,opponentX:e.opponentX};sound('point');judgeCall(REFEREE_CALL[e.zone]||'득점');dojo.impact(e.player,e.zone);if(reduced)dojo.shake=0;hitPause=reduced?0:.035;pointUntil=match.clock+1.8;cueUntil=0;
+    lastPoint={player:e.player,zone:e.zone,startX:e.startX,opponentX:e.opponentX,counter:!!e.counter,contactDepth:e.contactDepth,opponentDepth:e.opponentDepth,wristTarget:e.wristTarget};sound('point');judgeCall(REFEREE_CALL[e.zone]||'득점');dojo.impact(e.player,e.zone);if(reduced)dojo.shake=0;hitPause=reduced?0:.035;pointUntil=match.clock+1.8;cueUntil=0;
     const technique=e.counter?'받아허리':NAMES[e.zone];
     $('point-flash').classList.add('show');$('point-flash').querySelector('span').textContent=`${e.player?'남색 · 수련자':'흰색 · 맞수'} / ${technique}`;
     verdict(e.player?`${technique}, 강타로 한 판.`:`맞수의 ${technique}, 강타로 한 판.`,e.player?'좋은 간격과 기회가 만났습니다. 자세를 회복하며 다음 수를 준비하세요.':'공격 준비 동작을 보고 방어하거나, 거리를 벌려 피해보세요.');
@@ -133,12 +137,14 @@ function events(){for(const e of match.drain()){
   if(e.type==='end'){
     const record={at:new Date().toISOString(),team:match.team,winner:e.winner,player:match.team?match.teamScore.player:match.player.score,opponent:match.team?match.teamScore.ai:match.ai.score,teamPoints:match.team?match.teamPoints:null,attacks:match.stats.attacks,blocks:match.stats.blocks};const history=JSON.parse(localStorage.getItem('jeongjin-match-records')||'[]');localStorage.setItem('jeongjin-match-records',JSON.stringify([record,...history].slice(0,100)));
     clearInput();$('pause-overlay').classList.remove('hidden');$('pause-title').textContent=e.winner==='draw'?'서로의 검을 배웠습니다.':e.winner==='player'?'좋은 한 판이었습니다.':'다음 한 판을 향해.';
-    $('result-detail').textContent=`${match.player.score} : ${match.ai.score} · ${e.winner==='draw'?'무승부':e.winner==='player'?'수련자 승리':'맞수 승리'} — 타격 ${match.stats.attacks}회, 방어 성공 ${match.stats.blocks}회`;
-    $('resume').classList.add('hidden');$('highlight').classList.toggle('hidden',!lastPoint);$('pause').textContent='대련 종료';
+    $('result-detail').textContent=match.team
+      ? `승수 ${match.teamScore.player} : ${match.teamScore.ai} · 다득점 ${match.teamPoints.player} : ${match.teamPoints.ai}`
+      : `${match.player.score} : ${match.ai.score} · ${e.winner==='draw'?'무승부':e.winner==='player'?'수련자 승리':'맞수 승리'} — 타격 ${match.stats.attacks}회, 방어 성공 ${match.stats.blocks}회`;
+    $('resume').classList.add('hidden');$('highlight').classList.toggle('hidden',!lastPoint);$('pause').textContent='대련 종료';competition?.finish(e.winner);
   }
 }}
-function input(){const values=[...held,...pointers.values()];for(const [key,until] of tapUntil)if(match.clock<until)values.push(key);else tapUntil.delete(key);return Object.fromEntries(values.map(k=>[k,true]));}
-function releaseTap(id,key){const startTime=pressStarted.get(id);if(startTime!==undefined&&['forward','back'].includes(key)&&match.clock-startTime<.09)tapUntil.set(key,startTime+.09);pressStarted.delete(id);}
+function input(){const values=[...held,...[...pointers.values()].flat()];for(const [key,until] of tapUntil)if(match.clock<until)values.push(key);else tapUntil.delete(key);return Object.fromEntries(values.map(k=>[k,true]));}
+function releaseTap(id,key){const startTime=pressStarted.get(id);if(startTime!==undefined&&['forward','back','depthFar','depthNear'].includes(key)&&match.clock-startTime<.09)tapUntil.set(key,startTime+.09);pressStarted.delete(id);}
 function scoreCells(points,target,side){
   const first=match.pointSequence[0];
   return Array.from({length:target},(_,i)=>{
@@ -147,8 +153,7 @@ function scoreCells(points,target,side){
   }).join('');
 }
 function teamRoster(){
-  const size=match.teamSize||3;
-  return size===3?['선봉','중견','주장']:teamSlots.slice(0,size);
+  return teamOrder(match.teamSize);
 }
 function rosterInputIndex(boutIndex){return (match.teamSize||3)===3?[0,2,4][boutIndex]??0:boutIndex;}
 function updateUI(){
@@ -165,7 +170,7 @@ function updateUI(){
   $('distance-help').textContent=match.tsubaFight?'코등이 싸움 중입니다. 양쪽이 밀고 비빈 뒤 세 걸음씩 물러납니다.':d<1.25?'너무 가깝습니다. E를 누르면 코등이 싸움으로 들어갑니다.':d<=2.65?'죽도가 닿는 거리입니다. 빈틈을 노리세요.':'한 걸음씩 들어가 타격 거리를 만드세요.';
   $('pressure-fill').style.width=`${match.pressure*100}%`;$('hud-pressure').style.width=`${match.pressure*100}%`;$('pressure-label').textContent=match.opening>0?'빈틈':match.pressure>.45?'압박 중':'대치';$('hud-opening').textContent=$('pressure-label').textContent;
   if(match.clock>cueUntil)$('cue').classList.remove('show');if(match.clock>pointUntil)$('point-flash').classList.remove('show');
-  const inp=input();document.querySelectorAll('[data-hold]').forEach(b=>b.classList.toggle('active',!!inp[b.dataset.hold]||(b.dataset.hold==='guard'&&!!inp.push)));
+  const inp=input();document.querySelectorAll('[data-hold]').forEach(b=>b.classList.toggle('active',!!inp[b.dataset.hold]));
   const counterButton=document.querySelector('[data-action="do"]');counterButton.classList.toggle('counter-ready',match.counterWindow>0);counterButton.querySelector('.attack-name').textContent=match.counterWindow>0?'받아허리':'허리';
   document.querySelectorAll('[data-stance]').forEach(b=>{const selected=b.dataset.stance===match.stance;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});
 }
@@ -185,7 +190,8 @@ let settingsWasPaused=false;
 $('settings-toggle').onclick=()=>{settingsWasPaused=paused;setPaused(true,false);$('settings-panel').showModal();};
 $('settings-close').onclick=()=>$('settings-panel').close();$('settings-panel').addEventListener('close',()=>{if(!settingsWasPaused)setPaused(false,false);});
 $('settings-save').onclick=saveSettings;
-const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'menGuard',Space:'seme',Digit1:'push',ShiftLeft:'guard',ShiftRight:'guard'};
+const pushButton=document.createElement('button');pushButton.dataset.hold='push';pushButton.innerHTML='몸받음 <kbd>1</kbd>';pushButton.title='상대가 경계선 가까이에 있고 서로 붙었을 때 밀어내기';document.querySelector('.defense-controls').append(pushButton);
+const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'depthFar',KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',Space:'menGuard',Digit1:'push',Digit2:'seme',ShiftLeft:'guard',ShiftRight:'guard'};
 const pressedCodes=new Set();
 window.addEventListener('keydown',e=>{
   if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('help').open||$('settings-panel').open)return;
@@ -202,11 +208,15 @@ document.querySelectorAll('[data-hold]').forEach(button=>{
   const release=e=>{releaseTap(e.pointerId,pointers.get(e.pointerId));pointers.delete(e.pointerId);};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);
 });
 const joystick=$('joystick'),stick=$('joystick-stick');
-function moveStick(event){const box=joystick.getBoundingClientRect(),x=(event.clientX-(box.left+box.width/2))/(box.width/2),y=(event.clientY-(box.top+box.height/2))/(box.height/2),limit=.55;stick.style.transform=`translate(calc(-50% + ${Math.max(-limit,Math.min(limit,x))*22}px),calc(-50% + ${Math.max(-limit,Math.min(limit,y))*22}px))`;pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');}
-joystick.addEventListener('pointerdown',e=>{if(!started||paused||match.finished)return;joystick.setPointerCapture(e.pointerId);moveStick(e);unlock();});joystick.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))moveStick(e);});
+function moveStick(event){const box=joystick.getBoundingClientRect(),x=(event.clientX-(box.left+box.width/2))/(box.width/2),y=(event.clientY-(box.top+box.height/2))/(box.height/2),limit=.55;stick.style.transform=`translate(calc(-50% + ${Math.max(-limit,Math.min(limit,x))*22}px),calc(-50% + ${Math.max(-limit,Math.min(limit,y))*22}px))`;pointers.set(event.pointerId,[Math.abs(x)>.22?(x>0?'forward':'back'):null,Math.abs(y)>.22?(y>0?'depthNear':'depthFar'):null].filter(Boolean));}
+joystick.addEventListener('pointerdown',e=>{if(e.target.closest('button')||!started||paused||match.finished)return;joystick.setPointerCapture(e.pointerId);moveStick(e);unlock();});joystick.addEventListener('pointermove',e=>{if(joystick.hasPointerCapture(e.pointerId))moveStick(e);});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(type,e=>{pointers.delete(e.pointerId);stick.style.transform='translate(-50%,-50%)';});
+joystick.addEventListener('click',e=>{
+  const direction=e.target.closest('button')?.dataset.hold;
+  if(direction&&e.detail===0&&started&&!paused&&!match.finished)tapUntil.set(direction,match.clock+.11);
+});
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));
-function syncNames(){const team=$('match-mode').value==='team'||$('start-match-mode').value==='team',boutIndex=match.representative?0:match.team?Math.min(Number(match.bout)||1,match.teamSize)-1:0,index=match.team?rosterInputIndex(boutIndex):boutIndex,slot=match.representative?'대표':teamRoster()[boutIndex]||teamSlots[index];const player=(team?$(`team-player-${index}`).value:$('player-name').value).trim()||(team?`남색 ${slot}`:'수련자'),opponent=(team?$(`team-opponent-${index}`).value:$('opponent-name').value).trim()||(team?`흰색 ${slot}`:'맞수');$('player-label').textContent=player;$('opponent-label').textContent=opponent;dojo?.setNames(player,opponent);}
+function syncNames(){const team=$('match-mode').value==='team'||$('start-match-mode').value==='team',boutIndex=match.representative?0:match.team?Math.min(Number(match.bout)||1,match.teamSize)-1:0,index=match.team?rosterInputIndex(boutIndex):boutIndex,slot=match.representative?'대표':teamRoster()[boutIndex]||teamSlots[index];const player=(team?$(`team-player-${index}`).value:$('player-name').value).trim()||(team?`남색 ${slot}`:'수련자'),opponent=(team?$(`team-opponent-${index}`).value:$('opponent-name').value).trim()||(team?`흰색 ${slot}`:'맞수');$('player-label').textContent=player;$('opponent-label').textContent=opponent;dojo?.setNames(player,opponent);competition?.syncNames();}
 ['player-name','opponent-name',...teamSlots.flatMap((_,i)=>[`team-player-${i}`,`team-opponent-${i}`])].forEach(id=>$(id).addEventListener('input',syncNames));
 $('match-mode').addEventListener('change',()=>{$('start-match-mode').value=$('match-mode').value;syncNames();});$('start-match-mode').addEventListener('change',()=>{$('match-mode').value=$('start-match-mode').value;syncNames();});
 restoreSettings();syncNames();
@@ -227,4 +237,5 @@ function frame(now){
   uiTime+=dt;if(uiTime>.05){updateUI();uiTime=0;}
   requestAnimationFrame(frame);
 }
+competition=installCompetitionUI({match,startBout:()=>start(false,true),setNames:(player,opponent)=>{$('player-label').textContent=player;$('opponent-label').textContent=opponent;dojo?.setNames(player,opponent);}});
 requestAnimationFrame(frame);

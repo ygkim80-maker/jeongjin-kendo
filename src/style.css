@@ -112,3 +112,10 @@ html,body{height:100%;overflow:hidden}#app{height:100dvh;display:flex;flex-direc
 @media(max-width:700px){
   .scoreboard:not(.team-mode) .competitor{padding:4px 5px}
 }
+
+.joystick button[data-hold]{position:absolute;z-index:1;display:grid;place-items:center;width:30px;height:26px;padding:0;border:1px solid #6a8286;border-radius:6px;background:#233439;color:#ecebd1;font:600 16px/1 system-ui;touch-action:none}
+.joystick button[data-hold]:is(:hover,:focus-visible){background:#40565c;outline:1px solid #dadbbb}
+.joystick .move-back{left:0;top:50%;transform:translate(-55%,-50%)}
+.joystick .move-forward{right:0;top:50%;transform:translate(55%,-50%)}
+.joystick .move-far{left:50%;top:0;transform:translate(-50%,-35%)}
+.joystick .move-near{left:50%;bottom:0;transform:translate(-50%,35%)}

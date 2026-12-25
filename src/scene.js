@@ -2,7 +2,11 @@ import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {attackMotion} from './motion.js';
-import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,limitFootReach} from './footwork.js';
+import {replayActors} from './v3/replay-pose.js';
+import {installGameCharacters} from './v3/game-characters.js';
+import {buildHumanReferees} from './v3/referees.js';
+import {buildCompetitionArena} from './v3/arena.js';
+import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,menEntryPose,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -45,10 +49,12 @@ function batchStatic(parent,exclude=new Set()){
   const batches=new Map();
   for(const child of [...parent.children])if(child.isMesh&&!exclude.has(child)){
     child.updateMatrix();const geometry=child.geometry.clone().applyMatrix4(child.matrix);
-    if(!batches.has(child.material))batches.set(child.material,[]);
-    batches.get(child.material).push(geometry);parent.remove(child);child.geometry.dispose();
+    // Meshes that opted out of casting shadows (e.g. ceiling beams) must stay in their own batch.
+    const key=child.castShadow?'cast':'nocast';
+    if(!batches.has(child.material))batches.set(child.material,{cast:[],nocast:[]});
+    batches.get(child.material)[key].push(geometry);parent.remove(child);child.geometry.dispose();
   }
-  for(const [material,geometries] of batches){const geometry=mergeGeometries(geometries,false);if(geometry){const merged=mesh(geometry,material,parent);if(material.transparent)merged.castShadow=false;}for(const g of geometries)g.dispose();}
+  for(const [material,groups] of batches)for(const [key,geometries] of Object.entries(groups)){if(!geometries.length)continue;const geometry=mergeGeometries(geometries,false);if(geometry){const merged=mesh(geometry,material,parent);if(material.transparent||key==='nocast')merged.castShadow=false;}for(const g of geometries)g.dispose();}
 }
 function clothGeometry(topR,bottomR,h,segments=36){
   const positions=[],colors=[],indices=[];
@@ -102,6 +108,7 @@ function tareNameTexture(name){
 }
 export class Dojo {
   constructor(canvas){
+    import('./v3/game-polish.css');
     this.canvas=canvas;this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
     // Sharper desktop output while retaining a conservative pixel budget on
     // phones: this is visual fidelity, not a change to simulation timing.
@@ -112,9 +119,17 @@ export class Dojo {
     this.highlightState=null;this.scene.add(new T.HemisphereLight('#dce7df','#54402b',2.1));
     const sun=new T.DirectionalLight('#ffe2ae',4.1);sun.position.set(-5,9,-5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:25});sun.shadow.normalBias=.025;sun.shadow.bias=-.0003;sun.shadow.radius=3;this.scene.add(sun);
     const fill=new T.DirectionalLight('#badde9',1.0);fill.position.set(4,4,7);this.scene.add(fill);
-    this.buildDojo();batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.buildReferees();
+    buildCompetitionArena(this.scene,this.renderer,woodTexture);batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.referees=buildHumanReferees(this.scene);
+    document.body.classList.add('remodel-game');
     this.effects=[];this.pendingImpacts=[];this.makeDust();
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();
+    this.characterStatus='loading';
+    this.charactersReady=installGameCharacters(this).then(adapter=>{this.characters=adapter;this.characterStatus='ready';return adapter;}).catch(error=>{
+      this.characterStatus='error';console.error('개편 선수 모델 로드 실패',error);
+      const alert=document.getElementById('error');if(alert){alert.classList.remove('hidden');alert.textContent='개편 선수 모델을 불러오지 못했습니다. 새로고침해 주세요. '+error.message;}
+      throw error;
+    });
+    this.charactersReady.catch(()=>{});
   }
   resize(){const r=this.canvas.getBoundingClientRect();this.width=r.width;this.height=r.height;this.renderer.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
   buildDojo(){
@@ -268,21 +283,52 @@ export class Dojo {
   render(match,dt,active=true){
     let playerState=match.player,aiState=match.ai,replayFocus=null;
     if(this.highlightState){
-      const h=this.highlightState;h.elapsed+=dt*.32;h.life-=dt;
-      const actor=h.player?{...match.player}:{...match.ai};const defender=h.player?{...match.ai}:{...match.player};
-      const wind=strikeWind(h.zone,h.player,match.level),travel=attackTravel(h.elapsed,wind,h.zone);
-      actor.x=(h.startX??actor.x)+(h.player?1:-1)*travel;actor.state='attack';actor.zone=h.zone;actor.elapsed=h.elapsed;actor.velocity=0;
-      defender.x=h.opponentX??defender.x;defender.state='idle';defender.velocity=0;
+      const h=this.highlightState;if(!h.paused){h.elapsed+=dt*.32;h.life-=dt;}
+      const {actor,defender,wind}=replayActors(h,match.player,match.ai,match.level,h.elapsed);
       if(h.player){playerState=actor;aiState=defender;}else{aiState=actor;playerState=defender;}
       replayFocus=V(defender.x,h.zone==='men'?1.85:h.zone==='kote'?1.28:1.12,0);
       if(!h.impactPlayed&&h.elapsed>=wind){h.impactPlayed=true;this.pendingImpacts.push({player:h.player,zone:h.zone,delay:0});}
       if(h.life<=0)this.highlightState=null;
     }
-    this.player.update(playerState,match.clock,dt,true,match.level,match.pointWait,match.stance);
-    this.ai.update(aiState,match.clock,dt,false,match.level,match.pointWait,'chudan');
+    this.player.update(playerState,match.clock,dt,true,match.level,match.pointWait,match.stance,aiState);
+    this.ai.update(aiState,match.clock,dt,false,match.level,match.pointWait,'chudan',playerState);
     for(let i=this.pendingImpacts.length-1;i>=0;i--){const p=this.pendingImpacts[i];p.delay-=dt;if(p.delay<=0){this.spawnImpact(p.player,p.zone);this.pendingImpacts.splice(i,1);}}
     // Raised flags finish vertically overhead instead of at a diagonal.
-    for(const ref of this.referees){const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));}
+    const exchangeX=(playerState.x+aiState.x)/2;
+    for(const [index,ref] of this.referees.entries()){
+      const root=ref.red.parent;
+      const home=root.userData.observationHome??=root.position.clone();
+      const fixedView=!!this.beforeRender||!!replayFocus;
+      const follow=fixedView?0:clamp(exchangeX,-3.1,3.1);
+      const step=clamp(home.x+follow*(index===2?.78:.55)-root.position.x,-dt*1.45,dt*1.45);
+      const exchangeZ=(this.player.root.position.z+this.ai.root.position.z)/2;
+      const separation=Math.abs(this.player.root.position.z-this.ai.root.position.z);
+      const depth=fixedView?0:clamp(exchangeZ,-.45,.45)+Math.sign(home.z)*Math.min(.62,separation*.42);
+      const depthStep=clamp(home.z+depth-root.position.z,-dt*.80,dt*.80);
+      root.position.x+=step;
+      root.position.z+=depthStep;
+      const moving=clamp(Math.hypot(step,depthStep)/Math.max(.001,dt*1.45),0,1);
+      root.userData.stepPhase=(root.userData.stepPhase??0)+moving*dt*10;
+      root.rotation.z=Math.sin(root.userData.stepPhase)*moving*.018;
+      root.rotation.x=mix(root.rotation.x,-moving*.035,1-Math.exp(-dt*7));
+      if(!fixedView){
+        const yaw=Math.atan2(exchangeX-root.position.x,exchangeZ-root.position.z);
+        const delta=yaw-root.rotation.y;
+        root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*4));
+      }
+      const distance=Math.hypot(step,depthStep);
+      const gait=root.userData.gait??={phase:0,amount:0,side:0,forward:0};
+      gait.phase+=distance*10;
+      gait.amount=mix(gait.amount,moving,1-Math.exp(-dt*14));
+      if(distance>1e-5){
+        const sin=Math.sin(root.rotation.y),cos=Math.cos(root.rotation.y);
+        gait.side=(step*cos-depthStep*sin)/distance;
+        gait.forward=(step*sin+depthStep*cos)/distance;
+      }
+      const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;
+      ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
+      ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));
+    }
     const center=(match.player.x+match.ai.x)/2;
     const narrow=this.width/this.height<1;
     const poses=narrow?[V(1.0,4.1,12.8),V(.5,5.8,15),V(9,4.5,11),V(-9,4.5,11)]:[V(.7,3.5,9.5),V(2.8,2.85,8.5),V(7,2.5,6.4),V(-7,2.5,6.4)];
@@ -292,6 +338,7 @@ export class Dojo {
     this.camera.lookAt(target);if(active)this.dust.rotation.y+=dt*.008;
     for(let i=this.effects.length-1;i>=0;i--){const e=this.effects[i];e.life-=dt;e.mesh.position.addScaledVector(e.v,dt);e.v.y-=dt*3;e.mesh.material.opacity=Math.max(0,e.life/.35);if(e.life<=0){this.scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();this.effects.splice(i,1);}}
     this.beforeRender?.(); // Optional isolated prototype pose adjustment.
+    this.characters?.update(dt);
     this.renderer.render(this.scene,this.camera);
   }
 }
@@ -369,8 +416,9 @@ class Fighter {
     this.nameMaterial.needsUpdate=true;
     old?.dispose();
   }
-  update(f,time,dt,player,level,pointWait,stance){
-    this.root.position.x=f.x;this.root.rotation.y=player?Math.PI/2:-Math.PI/2;
+  update(f,time,dt,player,level,pointWait,stance,opponent){
+    this.frameState=f;this.frameWind=strikeWind(f.zone,player,level);
+    this.root.position.x=f.x;this.root.rotation.y=opponent?Math.atan2(opponent.x-f.x,(opponent.z??0)-(f.z??0)):player?Math.PI/2:-Math.PI/2;
     const wind=strikeWind(f.zone,player,level);
     // Every committed cut exits on a lane beside the opponent instead of
     // stopping in front of them or visually passing through their body.
@@ -378,28 +426,50 @@ class Fighter {
     // Each finish has its own lane: a big men clears furthest, kote stays
     // compact, and waist cuts arc around the opponent rather than through it.
     const passWidth=f.zone==='men'?.92:f.zone==='smallMen'?.74:f.zone==='kote'?.58:['do','gyakuDo'].includes(f.zone)?.76:f.zone==='hikiDo'?.52:.66;
-    const passTarget=f.training?0:(player?-1:1)*passWidth*passProgress;
+    const passTarget=f.training||f.contactX==null?0:(player?-1:1)*passWidth*passProgress;
     this.passOffset=mix(this.passOffset??0,passTarget,1-Math.exp(-dt*(f.state==='attack'?22:7)));
     this.root.position.z=this.passOffset;
     const finishActive=f.state==='attack'&&isPassingCut(f.zone)&&f.contactX!=null&&f.elapsed>=wind;
     if(finishActive){
-      const finish=strikeFinish(f.elapsed,wind,f.contactGap);
-      this.finishOffset=f.contactX+(player?1:-1)*finish.forward-f.x;
-      this.finishLane=(player?-1:1)*finish.lateral;
+      const finish=strikeFinish(f.elapsed,wind,f.contactGap,f.zone);
+      const heading=this.finishHeading??=this.root.rotation.y;
+      this.finishOffset=f.contactX+Math.sin(heading)*finish.forward-Math.cos(heading)*finish.lateral-f.x;
+      this.finishLane=Math.cos(heading)*finish.forward-Math.sin(heading)*finish.lateral;
       this.passOffset=this.finishLane;
+      const turn=smooth((f.elapsed-wind)/.12);
+      this.root.rotation.y=heading+ (f.zone==='kote'?.19:Math.atan2(1.30,f.contactGap+.62))*turn;
     }else{
+      this.finishHeading=null;
       this.finishOffset=mix(this.finishOffset??0,0,1-Math.exp(-dt*5));
-      // Retrace only after the exchange, retaining side clearance until back in front.
-      this.finishLane=mix(this.finishLane??0,0,1-Math.exp(-dt*(Math.abs(this.finishOffset)>.35?0:5)));
+      // Return both axes together as well; postponing z until x had returned
+      // created a second right-angle movement at the end of every exchange.
+      this.finishLane=mix(this.finishLane??0,0,1-Math.exp(-dt*5));
     }
     this.root.position.x+=this.finishOffset??0;
     if(finishActive||Math.abs(this.finishLane??0)>.01)this.root.position.z=this.finishLane;
+    const circling=f.state==='seme'&&!f.training;
+    const depthTarget=circling?(player?-1:1)*.16*smooth(f.elapsed/.22)*(1-smooth((f.elapsed-.25)/.35)):0;
+    this.pressureDepth=mix(this.pressureDepth??0,depthTarget,1-Math.exp(-dt*10));
+    this.root.position.z=clamp(this.root.position.z+(f.z??0)+this.pressureDepth,-3.45,3.45);
     // 상단세는 손을 이마 위에 두고 죽도 끝을 등 뒤로 충분히 눕힌다.
     const restHand=stance==='jodan'?V(0,1.98,.04):V(0,1.19,.38),restTip=stance==='jodan'?V(0,2.68,-.95):V(0,1.64,1.42);
     let hand=restHand.clone(),tip=restTip.clone(),lean=0,lunge=0,twist=0,sink=0,frontLift=0,backLift=0,frontOffset=0,backOffset=0;
     const breath=Math.sin(time*2.7+(player?0:2))*.007;
     if(f.state==='attack'){
-      ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter));
+      ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter,!!f.training));
+      if(f.zone==='kote'&&!f.training){
+        const raising=opponent?.state==='attack'&&['men','smallMen'].includes(opponent.zone)
+          && opponent.elapsed<strikeWind(opponent.zone,!player,level);
+        const target=(raising?.18:0)*(1-clamp((f.elapsed-wind)/.13,0,1));
+        this.koteLift=mix(this.koteLift??0,target,1-Math.exp(-dt*24));
+        const lift=this.koteLift*clamp(f.elapsed/Math.max(.01,wind*.5),0,1);
+        const evade=smooth((f.elapsed-wind)/.11)*(1-smooth((f.elapsed-wind-.12)/.18));
+        sink-=.055*evade;
+        lean+=.045*evade;
+        hand.y+=lift*.45;
+        tip.y+=lift;
+      }else this.koteLift=0;
+      if(f.zone==='men'&&!f.training)lean+=menEntryPose(f.elapsed,wind).lean;
       if(f.training){
         // Suburi is upright forward/back footwork, not a match flying entry.
         lean=.018;lunge=0;twist=0;sink=0;frontLift=0;backLift=0;
@@ -424,18 +494,22 @@ class Fighter {
       else{hand.set(-.08,1.74,.4);tip.set(.72,2.18,.63);lean=-.035;}
     }else if(f.state==='seme'){
       // Seme stays upright; irimi advances from the hips and feet while the blade keeps the center line.
-      const phase=time*(f.semeStyle===1?10:f.semeStyle===2?7:8);
+      const phase=f.elapsed*(f.semeStyle===1?10:f.semeStyle===2?7:8);
       hand.z+=f.irimi?.16:.07;
-      if(f.semeStyle===1){tip.x=Math.sin(phase)*.13;tip.y+=Math.cos(phase)*.077;tip.z+=.10;hand.x=Math.sin(phase)*.025;hand.y+=Math.cos(phase)*.010;twist=Math.sin(phase)*.045;}
-      else if(f.semeStyle===2){tip.x=Math.sin(phase)*.16;tip.y+=Math.cos(phase)*.035;tip.z+=.07+Math.cos(phase)*.055;hand.x=Math.sin(phase)*.035;hand.y+=Math.cos(phase)*.007;twist=Math.sin(phase)*.075;}
+      if(f.semeStyle===1){tip.x=Math.sin(phase)*.075;tip.y+=Math.cos(phase)*.077;tip.z+=.10;hand.x=Math.sin(phase)*.025;hand.y+=Math.cos(phase)*.010;twist=Math.sin(phase)*.045;}
+      else if(f.semeStyle===2){tip.x=Math.sin(phase)*.09;tip.y+=Math.cos(phase)*.035;tip.z+=.07+Math.cos(phase)*.055;hand.x=Math.sin(phase)*.035;hand.y+=Math.cos(phase)*.007;twist=Math.sin(phase)*.075;}
       else{tip.x=Math.sin(phase)*.052;tip.y+=Math.cos(phase)*.025;tip.z+=.11;hand.y+=Math.cos(phase)*.005;}
       if(f.irimi)tip.z+=.10;
-      lean=f.irimi?.008:.025;
+      lean=f.irimi?.035:.025;
+      sink=-.035*smooth(f.elapsed/.18)*(1-smooth((f.elapsed-.19)/.32));
     }else if(f.state==='hit'){
       const t=Math.exp(-f.elapsed*4);lean=-.13*t;hand.y-=t*.1;tip.y-=t*.2;
     }
+    if(stance==='jodan'&&f.state==='idle'){sink=-.025;twist=.10;frontOffset=.09;backOffset=-.065;}
     if(pointWait>0&&f.state==='attack'&&f.elapsed>wind+TIMING.recovery){hand=restHand;tip=restTip;lean=0;lunge=0;}
-    const blend=1-Math.exp(-dt*(f.state==='attack'?40:16));
+    // attackMotion is already a continuous sampled trajectory. Filtering its
+    // hand and tip again delayed the visible blade beyond the contact key.
+    const blend=f.state==='attack'?1:1-Math.exp(-dt*16);
     this.pose.hand.lerp(hand,blend);this.pose.tip.lerp(tip,blend);this.pose.lean=mix(this.pose.lean,lean,blend);this.pose.lunge=mix(this.pose.lunge,lunge,blend);
     for(const [name,value] of Object.entries({twist,sink,frontLift,backLift,frontOffset,backOffset}))this.pose[name]=mix(this.pose[name],value,blend);
     this.body.position.y=breath+this.pose.sink+(f.state==='attack'&&!f.training?attackWeight(f.elapsed,wind,f.zone):0);this.body.rotation.x=this.pose.lean;this.body.rotation.y=this.pose.twist;this.body.position.z=this.pose.lunge*.15;
@@ -446,8 +520,9 @@ class Fighter {
     const visualSpeed=(this.root.position.x-(this.previousRootX??this.root.position.x))/Math.max(dt,.001);
     this.previousRootX=this.root.position.x;
     // Attack feet use their own action timeline, never the global walking sine.
-    const walking=f.state!=='attack'&&(Math.abs(f.velocity)>.08||Math.abs(visualSpeed)>.08);
-    const gait=Math.sin(time*9)*(walking?.10:0);
+    const walking=f.state!=='attack'&&(Math.hypot(f.velocity,f.depthVelocity??0)>.08||Math.abs(visualSpeed)>.08);
+    this.walkPhase=(this.walkPhase??0)+dt*Math.hypot(f.velocity,f.depthVelocity??0)*6;
+    const gait=Math.sin(this.walkPhase)*(walking?.10:0);
     this.pelvis.rotation.z=walking?Math.sin(time*9)*.008:0;
     // Torso lean must not pitch the entire lower body like a rigid plank.
     this.pelvis.rotation.x=-this.pose.lean;
@@ -487,7 +562,7 @@ class Fighter {
           const retreat=f.zone==='hikiMen'||f.zone==='hikiDo';
           const moving=i===(retreat?0:1);
           const p=clamp((f.elapsed-wind+.14)/.14,0,1);
-          target.y=.05+(moving?Math.sin(p*Math.PI)*(f.zone==='men'?.10:.045):0);
+          target.y=.05+(moving?(f.zone==='men'?menEntryPose(f.elapsed,wind).footLift:Math.sin(p*Math.PI)*.045):0);
         }else if(swing){
           // Slide from the last grounded position rather than teleporting
           // the moving foot to the torso every frame. Keep clearance low.

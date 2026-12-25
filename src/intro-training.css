@@ -31,3 +31,34 @@
   background:#30423ae6;
   border-color:#d3cfaa;
 }
+
+/* Intro panel: wide enough for the title and the tournament options, no clipped
+   text or horizontal scrollbar, and a quiet dark scrollbar only if height runs out. */
+#overlay:not(.hidden) .intro{
+  width:min(560px,46vw);
+  max-width:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  padding-right:8px;
+  scrollbar-width:thin;
+  scrollbar-color:#6f7d6f #0c1a1a;
+}
+#overlay:not(.hidden) .intro::-webkit-scrollbar{width:6px}
+#overlay:not(.hidden) .intro::-webkit-scrollbar-track{background:#0c1a1a}
+#overlay:not(.hidden) .intro::-webkit-scrollbar-thumb{background:#6f7d6f;border-radius:3px}
+#overlay:not(.hidden) .intro h1{
+  white-space:normal;
+  font-size:clamp(28px,2.7vw,46px);
+  letter-spacing:-2px;
+  margin:10px 0 16px;
+}
+#overlay:not(.hidden) .intro .competition-options{margin:10px 0}
+#overlay:not(.hidden) .intro .competition-options select{min-height:38px;padding:8px 10px!important;font-size:13px!important}
+#overlay:not(.hidden) .intro .intro-actions{width:100%;margin-top:12px}
+#overlay:not(.hidden) .intro .intro-actions #start{min-height:54px}
+#overlay:not(.hidden) .intro .intro-actions #practice,
+#overlay:not(.hidden) .intro .intro-actions .training-entry{min-height:48px}
+@media(max-width:700px){
+  #overlay:not(.hidden) .intro{width:min(100%,420px)}
+  #overlay:not(.hidden) .intro h1{font-size:clamp(26px,8vw,34px);letter-spacing:-1.5px}
+}

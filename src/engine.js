@@ -30,26 +30,29 @@ export class Match {
     this.pressure=0; this.opening=0;this.clinchTime=0;this.clinchLimit=2.3;this.forcedRetreat=0;this.stoppage=0;this.pendingPenalty=null; this.aiThink=1.8; this.aiTactic='probe'; this.aiTacticTime=.8; this.lastAiZone=null;this.pointWait=0;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;this.tsubaFight=false;this.foulCooldown=14+this.random()*10;
     this.finished=false; this.winner=null; this.events=[]; this.stats={attacks:0,blocks:0,valid:0,contacts:0,parries:0};this.stance='chudan';this.ceremony=null;
   }
-  fighter(x) { return {x,home:x,velocity:0,state:'idle',elapsed:0,zone:'men',resolved:false,score:0,points:[],warnings:0,guardTime:0,guardHeld:0,guardStyle:0,semeStyle:0,semeSwitch:0,irimi:false,clinch:false,impact:0,counter:false,startDistance:99,pushHeld:false,pushCooldown:0,force:0}; }
-  get distance(){ return this.ai.x-this.player.x; }
+  fighter(x) { return {x,z:0,depthVelocity:0,home:x,velocity:0,state:'idle',elapsed:0,zone:'men',resolved:false,score:0,points:[],warnings:0,guardTime:0,guardHeld:0,guardStyle:0,semeStyle:0,semeSwitch:0,irimi:false,clinch:false,impact:0,counter:false,startDistance:99,pushHeld:false,pushCooldown:0,force:0}; }
+  get distance(){ return Math.hypot(this.ai.x-this.player.x,this.ai.z-this.player.z); }
   get inRange(){return this.distance>=1.25&&this.distance<=2.65;}
   event(type,extra={}){this.events.push({type,...extra});}
   drain(){const e=this.events;this.events=[];return e;}
-  engageTsuba(){
-    if(this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=1.36)return false;
+  engageTsuba(maxDistance=1.36){
+    if(this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=maxDistance)return false;
     this.tsubaFight=true;this.clinchTime=0;
     // E는 근접 중인 상대의 예약 공격보다 우선한다. 코등이가 닿는
     // 간격을 고정해 몸통이 겹쳐 보이지 않게 한다.
     const center=(this.player.x+this.ai.x)/2;
-    this.player.x=center-.59;this.ai.x=center+.59;
-    Object.assign(this.player,{state:'clinch',elapsed:0,velocity:0,clinch:true});
-    Object.assign(this.ai,{state:'clinch',elapsed:0,velocity:0,clinch:true});
+    if(maxDistance===1.36){
+      this.player.x=center-.59;this.ai.x=center+.59;
+    }
+    for(const fighter of [this.player,this.ai]){
+      Object.assign(fighter,{state:'clinch',elapsed:0,velocity:0,clinch:true,contactX:null,contactGap:null});
+    }
     this.event('tsuba');return true;
   }
   beginCeremony(call='시작'){
     this.ceremony={elapsed:0,call};
-    Object.assign(this.player,{x:-5.35,state:'entry',elapsed:0,velocity:0});
-    Object.assign(this.ai,{x:5.35,state:'entry',elapsed:0,velocity:0});
+    Object.assign(this.player,{x:-5.35,z:0,depthVelocity:0,state:'entry',elapsed:0,velocity:0});
+    Object.assign(this.ai,{x:5.35,z:0,depthVelocity:0,state:'entry',elapsed:0,velocity:0});
     this.event('ceremony',{stage:'enter'});
   }
   stepCeremony(dt){
@@ -72,7 +75,7 @@ export class Match {
     this.player.score=0;this.ai.score=0;this.player.points=[];this.ai.points=[];this.pointSequence=[];this.time=this.roundTime;
   }
   resetExchange(){
-    for(const f of [this.player,this.ai]){f.x=f.home;f.state='idle';f.elapsed=0;f.velocity=0;}
+    for(const f of [this.player,this.ai]){f.x=f.home;f.z=0;f.depthVelocity=0;f.state='idle';f.elapsed=0;f.velocity=0;}
     this.pressure=0;this.opening=0;this.aiThink=1.3;this.aiTactic='probe';this.aiTacticTime=.8;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;
   }
   pushAtBoundary(){
@@ -122,10 +125,15 @@ export class Match {
     // passing through the torso before the referee's decision.
     const contactFloor=CONTACT_RANGE[f.zone]?.[0]??1.05;
     const available=Math.max(0,this.distance-contactFloor),actual=stride>=0?Math.min(stride,available):stride;
-    const old=f.x;f.x=clamp(f.x+(isPlayer?1:-1)*actual,-5.4,5.4);f.velocity=(f.x-old)/dt;
+    const other=isPlayer?this.ai:this.player;
+    const range=this.distance||1;
+    const oldX=f.x,oldZ=f.z;
+    f.x=clamp(f.x+actual*(other.x-f.x)/range,-5.4,5.4);
+    f.z=clamp(f.z+actual*(other.z-f.z)/range,-3.15,3.15);
+    f.velocity=(f.x-oldX)/dt;f.depthVelocity=(f.z-oldZ)/dt;
   }
   attack(zone){
-    if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0) return false;
+    if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false;
     // 코등이 싸움에서는 퇴격머리만 빠져나오며 유효타를 낼 수 있다.
     const hikiExit=this.tsubaFight&&zone==='hikiMen';
     if(this.tsubaFight&&!hikiExit)return false;
@@ -133,7 +141,7 @@ export class Match {
     // 받아내고 있는 찰나에도 A로 연결된다. 그렇지 않으면 일반 허리가 먼저
     // 발동해 역허리처럼 보이는 문제가 생긴다.
     const receivingMen=this.player.state==='guard'&&this.player.guardStyle===0&&this.ai.state==='attack'&&['men','smallMen','hikiMen'].includes(this.ai.zone);
-    const counter=zone==='do'&&(this.counterWindow>0||receivingMen);
+    const counter=(zone==='do'||zone==='gyakuDo')&&(this.counterWindow>0||receivingMen);
     if(!hikiExit&&!['idle','seme'].includes(this.player.state)&&!(counter&&this.player.state==='guard')) return false;
     if(hikiExit){this.tsubaFight=false;this.clinchTime=0;Object.assign(this.ai,{state:'idle',elapsed:0,clinch:false});}
     if(zone==='hikiDo'||zone==='gyakuDo')this.stance='chudan';
@@ -185,7 +193,7 @@ export class Match {
       }
       return;
     }
-    if(!this.practice){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}this.end();return;}}
+    if(!this.practice&&this.stoppage<=0){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}this.end();return;}}
     this.opening=Math.max(0,this.opening-dt);
     this.counterWindow=Math.max(0,this.counterWindow-dt);
     this.aiGuard=Math.max(0,this.aiGuard-dt);this.aiEvade=Math.max(0,this.aiEvade-dt);this.foulCooldown=Math.max(0,this.foulCooldown-dt);
@@ -215,13 +223,17 @@ export class Match {
       p.guardHeld=(input.guard||input.menGuard)?.24:Math.max(0,p.guardHeld-dt);
       const move=(input.forward?1:0)-(input.back?1:0),direction=input.back?-1:p.irimi?1:move;
       p.velocity=direction*(p.state==='guard'?.85:p.irimi?1.26:p.state==='seme'?0:2.2);
-      p.x=clamp(p.x+p.velocity*dt,-5.4,a.x-1.05);
+      p.x=clamp(p.x+p.velocity*dt,-5.4,5.4);
     }
+    p.depthVelocity=['idle','guard','seme'].includes(p.state)
+      ? ((input.depthNear?1:0)-(input.depthFar?1:0))*1.8 : 0;
+    p.z=clamp(p.z+p.depthVelocity*dt,-3.15,3.15);
+    a.depthVelocity=0;
     if(input.push&&!p.pushHeld)this.pushAtBoundary();
     p.pushHeld=!!input.push;
     if(this.forcedRetreat>0){
       this.forcedRetreat-=dt;p.clinch=a.clinch=false;p.state='idle';a.state='idle';
-      p.x=clamp(p.x-dt*2.0,-5.4,a.x-1.05);a.x=clamp(a.x+dt*2.0,p.x+1.05,5.4);
+      p.x=clamp(p.x-Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4);a.x=clamp(a.x+Math.sign(a.x-p.x)*dt*2.0,-5.4,5.4);
       if(this.forcedRetreat<=0)this.event('separate');return;
     }
     if(this.tsubaFight){
@@ -229,6 +241,8 @@ export class Match {
       // crossed guards.  A short exchange is followed by three clear steps
       // back before either side can attack again.
       const drive=Math.sin(this.clock*10)*.16;
+      const closing=Math.min(Math.max(0,(this.distance-1.18)/2),dt*3);
+      p.x+=closing;a.x-=closing;
       p.state=a.state='clinch';p.clinch=a.clinch=true;
       p.velocity=drive;a.velocity=-drive;
       p.force+=dt*.16;a.force+=dt*.16;
@@ -258,12 +272,22 @@ export class Match {
         this.aiTacticTime=.45+this.random()*1.15;
         if(this.aiTactic==='guard'){this.aiGuard=.34+this.random()*.42;a.state='guard';a.elapsed=0;}
       }
+      const depthTarget=clamp(p.z+(this.aiTactic==='pressure'?.65:this.aiTactic==='retreat'?-.65:0),-3.15,3.15);
+      a.depthVelocity=clamp((depthTarget-a.z)*2,-1.35,1.35);
+      a.z=clamp(a.z+a.depthVelocity*dt,-3.15,3.15);
       const target=this.aiTactic==='retreat'?2.9:this.aiTactic==='pressure'?1.76:2.25;
       const delta=this.distance-target;
       const pace=.72+this.level*.035,speed=delta>.12?-pace:delta<-.18?pace*.88:Math.sin(this.clock*2.1)*(.14+this.level*.009);
-      a.velocity=speed;a.x=clamp(a.x+speed*dt,p.x+1.05,5.4);
+      a.velocity=speed*Math.sign(a.x-p.x);a.x=clamp(a.x+a.velocity*dt,-5.4,5.4);
       this.aiThink-=dt;
       if(this.aiThink<=0&&this.distance<2.55&&this.opening===0&&this.aiTactic!=='retreat'&&this.random()<clamp(.50+this.level*.045,.54,.94)){this.aiAttack();this.event('warning',{zone:a.zone});}
+    }
+    // Judge the exchange together before either fighter can score or start a pass.
+    if(p.state==='attack'&&a.state==='attack'&&!p.resolved&&!a.resolved
+      &&isPassingCut(p.zone)&&isPassingCut(a.zone)&&p.startDistance<=2.55&&a.startDistance<=2.55){
+      const playerTime=strikeWind(p.zone,true,this.level)-p.elapsed;
+      const aiTime=strikeWind(a.zone,false,this.level)-a.elapsed;
+      if(Math.min(playerTime,aiTime)<=0&&Math.abs(playerTime-aiTime)<=.06&&this.engageTsuba(2.35))return;
     }
     for(const [f,other,isPlayer] of [[p,a,true],[a,p,false]]){
       const wind=strikeWind(f.zone,isPlayer,this.level);
@@ -275,7 +299,16 @@ export class Match {
         if(f.elapsed>wind+recovery){f.state='idle';f.elapsed=0;if(!isPlayer)this.aiThink=(DIFFICULTY[this.level]?.attackDelay ?? 1)+this.random()*.8;}
       }else if(f.state==='hit'&&f.elapsed>.48){f.state='idle';f.elapsed=0;}
     }
-    p.x=clamp(p.x,-5.4,a.x-1.05);a.x=clamp(a.x,p.x+1.05,5.4);
+    const gap=this.distance;
+    if(gap<1.05){
+      const dx=gap>1e-6?(a.x-p.x)/gap:1;
+      const dz=gap>1e-6?(a.z-p.z)/gap:0;
+      const correction=(1.05-gap)/2;
+      p.x=clamp(p.x-dx*correction,-5.4,5.4);
+      a.x=clamp(a.x+dx*correction,-5.4,5.4);
+      p.z=clamp(p.z-dz*correction,-3.15,3.15);
+      a.z=clamp(a.z+dz*correction,-3.15,3.15);
+    }
     this.considerRoughPlay(dt);
   }
   resolve(f,other,isPlayer){
@@ -285,7 +318,6 @@ export class Match {
     const closeEnough=this.distance>=near&&this.distance<=far;
     const reachable=(f.counter?this.distance>=1.045&&this.distance<=2.65:closeEnough)&&f.startDistance<=startingReach;
     if(!reachable){this.event('miss',{player:isPlayer,zone,reason:zone==='tsuki'&&this.distance<near?'찌름은 한 걸음 거리에서 목선을 노리세요.':'죽도가 닿기에는 거리가 맞지 않습니다.'});return;}
-    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     if(isPlayer&&this.aiEvade>0){this.aiEvade=0;this.event('evaded',{zone});return;}
     const guardStyle=other.guardStyle;
     const guarded=guardStyle===0?['men','smallMen','hikiMen'].includes(zone):guardStyle===1?zone==='kote':['do','hikiDo','gyakuDo'].includes(zone);
@@ -315,13 +347,17 @@ export class Match {
     // distance instead of being structurally unable to earn an ippon.
     const tsuki=zone==='tsuki';
     const quality=clamp(baseQuality+centre+(isPlayer?this.pressure*.14:0)-(tsuki?.49:0),tsuki?.08:.18,.92);
-    if(this.random()>quality){
+    const scoringChance=isPlayer&&!this.practice?quality*.5:quality;
+    if(this.random()>scoringChance){
       other.impact=.16;this.event('contact',{player:isPlayer,zone,reason:'타격은 닿았지만 기검체일치가 부족합니다.'});return;
     }
+    if(isPassingCut(zone)){f.contactX=f.x;f.contactGap=this.distance;}
     if(isPlayer)this.stats.contacts++;
     f.score++;f.points.push(zone);this.pointSequence.push({side:isPlayer?'player':'ai',zone});if(isPlayer)this.stats.valid++;
+    const wristTarget=zone==='kote'&&other.state==='attack'&&['men','smallMen'].includes(other.zone)
+      ? {zone:other.zone,elapsed:other.elapsed,x:other.x}:null;
     other.state='hit';other.elapsed=0;other.impact=1;
-    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX});
+    this.counterWindow=0;this.pointWait=2.3;this.event('point',{player:isPlayer,zone,score:f.score,counter:!!f.counter,impact:'강타',startX:f.startX,opponentX:f.opponentX,contactDepth:f.z,opponentDepth:other.z,wristTarget});
   }
   end(){this.finished=true;const p=this.team?this.teamScore.player:this.player.score,a=this.team?this.teamScore.ai:this.ai.score;this.winner=p===a?'draw':p>a?'player':'ai';this.event('end',{winner:this.winner});}
 }

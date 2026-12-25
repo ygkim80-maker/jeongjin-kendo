@@ -24,19 +24,24 @@ test('all six referee sleeve heads overlap the torso at the shoulder pivot',()=>
     assert.equal(head.parent,arm);
   }
 });
-test('live-game finish contacts first and clears sideways before crossing',()=>{
+test('live-game finish contacts first and advances along a smooth shoulder-clearing diagonal',()=>{
   for(const gap of [1.58,1.8,2.52]){
     assert.deepEqual(strikeFinish(.24,.24,gap),{forward:0,lateral:0});
     for(let e=.24;e<1.1;e+=.005){
       const p=strikeFinish(e,.24,gap);
-      assert.ok(Math.hypot(gap-p.forward,p.lateral)>.95);
-      if(p.forward>=gap)assert.ok(p.lateral>1.1);
+      // Keep the torso/feet clear while allowing loose hakama fabric to brush.
+      assert.ok(Math.hypot(gap-p.forward,p.lateral)>.80);
+      if(p.forward>=gap)assert.ok(p.lateral>.80);
     }
+    const early=strikeFinish(.29,.24,gap);assert.ok(early.forward>0&&early.lateral>0,'both axes start immediately after contact');
+    assert.ok(early.forward>(gap+.62)*.05,'contact must carry immediate forward momentum, not a second slow start');
+    const ratio=early.lateral/early.forward;
+    for(let e=.30;e<1.03;e+=.01){const p=strikeFinish(e,.24,gap);assert.ok(Math.abs(p.lateral/p.forward-ratio)<1e-8,'lateral travel must never finish before forward travel and form a corner');}
   }
 });
-test('live match finishes a reachable cut without freezing the clock',()=>{
+test('a reachable non-scoring cut recovers without entering the passing lane',()=>{
   const m=new Match(()=>.99);m.reset({practice:true});m.player.x=-1;m.ai.x=1.5;
   assert.equal(m.attack('men'),true);
   for(let i=0;i<240;i++)m.step(1/120);
-  assert.ok(m.player.contactX!=null);assert.equal(m.player.state,'idle');assert.ok(m.clock>1.9);
+  assert.equal(m.player.score,0);assert.equal(m.player.contactX,null);assert.equal(m.player.state,'idle');assert.ok(m.clock>1.9);
 });

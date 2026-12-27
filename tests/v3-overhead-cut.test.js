@@ -61,7 +61,7 @@ test('compact wrist and counter cuts return the grip to guard while head cuts st
     const wind=strikeWind(zone,true,3);
     const contact=attackMotion(zone,wind,wind,hand,tip,counter);
     const recovery=attackMotion(zone,wind+.10,wind,hand,tip,counter);
-    const guard=attackMotion(zone,wind+.17,wind,hand,tip,counter);
+    const guard=attackMotion(zone,wind+.30,wind,hand,tip,counter);
     assert.ok(recovery.hand.distanceTo(hand)<contact.hand.distanceTo(hand));
     assert.ok(guard.hand.distanceTo(hand)<.02);
     assert.ok(Math.abs(guard.tip.distanceTo(guard.hand)-1.13)<1e-8);

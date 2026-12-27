@@ -36,7 +36,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   // Kote is a compact wrist cut: the hands rise only to eye level, the tip
   // folds a little behind the men, and both wrists snap down on one plane.
   // This must not borrow the large circular preparation used by big men.
-  if(zone==='kote'){chamber.set(.01,1.54,.22);hit.set(.025,1.42,.70);theta0=.30;theta1=1.66;yaw1=.16;}
+  if(zone==='kote'){chamber.set(.01,1.48,.13);hit.set(.025,1.37,.68);theta0=.30;theta1=1.66;yaw1=.16;}
   // Small men keeps the same flying entry, but the shinai rises only briefly instead of a full overhead chamber.
   if(zone==='smallMen'){chamber.set(0,1.94,.26);hit.set(0,1.71,.84);theta0=-.16;theta1=1.31;}
   if(zone==='hikiMen'){chamber.set(0,1.85,.19);hit.set(0,1.68,.66);theta0=-.48;theta1=1.34;}
@@ -111,6 +111,13 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
     dir=contactDir.clone().lerp(restDir,recovery).normalize();
   }else if(e<wind+followDuration){const t=(e-wind)/followDuration;hand=hit.clone().lerp(follow,1-(1-t)**2);dir=contactDir.clone().lerp(followDir,1-(1-t)**2).normalize();}
   else{const returnStart=compactCut||headCut?followDuration:passing?.12:followDuration,returnDuration=compactCut?.13:passing?.24:TIMING.recovery-followDuration;const t=ease((e-wind-returnStart)/returnDuration);hand=bezier(follow,follow.clone().add(v(0,headCut?0:-.025,-.08)),restHand.clone().add(v(0,-.015,.09)),restHand,t);dir=followDir.clone().lerp(restDir,t).normalize();}
+  if(zone==='kote'&&e>wind){
+    const recovery=ease((e-wind)/.115);
+    const recoil=v(.015,1.20,.19);
+    const reset=ease((e-wind-.115)/.175);
+    hand=hit.clone().lerp(recoil,recovery).lerp(restHand,reset);
+    dir=contactDir.clone().lerp(restDir,recovery*.65+reset*.35).normalize();
+  }
   const drive=headCut?ease((e-prepDuration)/swingDuration):ease((e-(wind-.135))/.135);
   const release=passing?ease((e-wind-.18)/.45):ease((e-wind-.09)/(TIMING.recovery-.09));
   const prep=ease(e/prepDuration)*(1-drive),weight=drive*(1-release);

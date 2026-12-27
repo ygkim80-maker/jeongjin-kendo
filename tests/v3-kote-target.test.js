@@ -14,6 +14,11 @@ test('kote chambers toward the body then retracts immediately after contact',()=
   assert.ok(chamber.hand.z<hand.z);
   assert.ok(contact.hand.z>chamber.hand.z);
   assert.ok(retract.hand.z<contact.hand.z);
+  const folded=attackMotion('kote',wind+.115,wind,hand,tip);
+  const ready=attackMotion('kote',wind+.30,wind,hand,tip);
+  assert.ok(folded.hand.z<.22,'both hands must visibly gather close to the chest');
+  assert.ok(contact.hand.z-chamber.hand.z>.5);
+  assert.ok(ready.hand.distanceTo(hand)<1e-6);
 });
 
 test('kote aims at either lateral glove position without changing shinai length',()=>{

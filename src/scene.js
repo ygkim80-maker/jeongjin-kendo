@@ -1,3 +1,4 @@
+import {aimKote} from './v3/kote-target.js';
 import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -458,17 +459,21 @@ class Fighter {
     if(f.state==='attack'){
       ({hand,tip,lean,lunge,twist,sink,frontLift,backLift,frontOffset,backOffset}=attackMotion(f.zone,f.elapsed,wind,restHand,restTip,f.counter,!!f.training));
       if(f.zone==='kote'&&!f.training){
-        const raising=opponent?.state==='attack'&&['men','smallMen'].includes(opponent.zone)
-          && opponent.elapsed<strikeWind(opponent.zone,!player,level);
-        const target=(raising?.18:0)*(1-clamp((f.elapsed-wind)/.13,0,1));
-        this.koteLift=mix(this.koteLift??0,target,1-Math.exp(-dt*24));
-        const lift=this.koteLift*clamp(f.elapsed/Math.max(.01,wind*.5),0,1);
         const evade=smooth((f.elapsed-wind)/.11)*(1-smooth((f.elapsed-wind-.12)/.18));
         sink-=.055*evade;
         lean+=.045*evade;
-        hand.y+=lift*.45;
-        tip.y+=lift;
-      }else this.koteLift=0;
+        if(opponent){
+          const opponentWind=strikeWind(opponent.zone,!player,level);
+          const raising=opponent.state==='attack'&&['men','smallMen'].includes(opponent.zone)&&opponent.elapsed<opponentWind;
+          const guardHand=V(0,1.19,.38),guardTip=V(0,1.64,1.42);
+          const guard=raising?attackMotion(opponent.zone,opponent.elapsed,opponentWind,guardHand,guardTip):{hand:guardHand,tip:guardTip};
+          const wrist=guard.hand.clone().addScaledVector(guard.tip.clone().sub(guard.hand).normalize(),.20);
+          wrist.applyAxisAngle(V(0,1,0),this.root.rotation.y+Math.PI).add(V(opponent.x,0,opponent.z??0));
+          wrist.sub(this.root.position).applyAxisAngle(V(0,1,0),-this.root.rotation.y);
+          const aim=smooth((f.elapsed-wind+.055)/.055)*(1-smooth((f.elapsed-wind)/.075));
+          tip.copy(aimKote(hand,tip,wrist,aim));
+        }
+      }
       if(f.zone==='men'&&!f.training)lean+=menEntryPose(f.elapsed,wind).lean;
       if(f.training){
         // Suburi is upright forward/back footwork, not a match flying entry.

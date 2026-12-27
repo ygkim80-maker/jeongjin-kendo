@@ -36,7 +36,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   // Kote is a compact wrist cut: the hands rise only to eye level, the tip
   // folds a little behind the men, and both wrists snap down on one plane.
   // This must not borrow the large circular preparation used by big men.
-  if(zone==='kote'){chamber.set(.01,1.66,.34);hit.set(.025,1.42,.70);theta0=.30;theta1=1.66;yaw1=.16;}
+  if(zone==='kote'){chamber.set(.01,1.54,.22);hit.set(.025,1.42,.70);theta0=.30;theta1=1.66;yaw1=.16;}
   // Small men keeps the same flying entry, but the shinai rises only briefly instead of a full overhead chamber.
   if(zone==='smallMen'){chamber.set(0,1.94,.26);hit.set(0,1.71,.84);theta0=-.16;theta1=1.31;}
   if(zone==='hikiMen'){chamber.set(0,1.85,.19);hit.set(0,1.68,.66);theta0=-.48;theta1=1.34;}
@@ -62,7 +62,7 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const blade=(theta,yaw)=>v(Math.sin(yaw)*Math.sin(theta),Math.cos(theta),Math.cos(yaw)*Math.sin(theta));
   const chamberDir=blade(theta0,yaw0),contactDir=blade(theta1,yaw1);
   const waist=['do','hikiDo','gyakuDo'].includes(zone),cutSign=zone==='gyakuDo'?-1:1,passing=isPassingCut(zone)&&!training;
-  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:zone==='kote'?-.045:-.10,headCut?0:retreat||zone==='tsuki'||zone==='kote'?-.045:.035));
+  const follow=hit.clone().add(v(waist?.05*cutSign:0,headCut?0:zone==='tsuki'?-.025:zone==='kote'?-.045:-.10,headCut?0:zone==='kote'?-.085:retreat||zone==='tsuki'?-.045:.035));
   // The head cut finishes its rotation at contact. Carry that angle into
   // the run-out instead of adding another wrist bend after the strike.
   const followDir=headCut?contactDir:blade(theta1+(zone==='tsuki'?.025:.20),yaw1+(waist?.2*cutSign:0));

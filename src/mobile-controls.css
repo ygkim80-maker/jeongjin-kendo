@@ -73,3 +73,18 @@
   #overlay:not(.hidden) .intro{width:min(560px,75vw)}
   #release-version{bottom:0;font-size:8px!important}
 }
+
+@media (max-width:700px) and (orientation:portrait){
+  .controls{height:228px;min-height:228px;grid-template-rows:104px 94px}
+  .controls .defense-controls button{min-height:44px}
+}
+@media (max-height:600px) and (orientation:landscape){
+  #app .controls .movement-controls{display:flex;align-items:center;justify-content:center;height:88px;transform:translateY(-10px)}
+  #app .controls .joystick{margin:0}
+  #app .joystick button[data-hold]{width:36px;height:32px}
+}
+@media (max-height:600px) and (orientation:landscape) and (max-width:740px){
+  #app .controls{grid-template-columns:96px minmax(0,1fr) 186px;gap:10px}
+  #app .controls .defense-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,40px);align-content:end;align-items:stretch}
+  #app .controls .defense-controls button{max-width:none}
+}

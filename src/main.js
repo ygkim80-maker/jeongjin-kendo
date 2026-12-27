@@ -1,5 +1,6 @@
 import './style.css';
 import './intro-training.css';
+import './mobile-controls.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
 import {Dojo} from './scene.js';
 import {installCompetitionUI} from './competition-ui.js';

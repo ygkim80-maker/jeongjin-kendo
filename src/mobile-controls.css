@@ -1,0 +1,75 @@
+/* Touch layouts reserve usable targets without shrinking the match to a strip. */
+@media (max-width:700px) and (orientation:portrait){
+  #app:has(#overlay:not(.hidden)) .controls,
+  #app:has(#overlay:not(.hidden)) .technique-bar{display:none}
+  .technique-bar{display:none}
+  .controls{
+    height:212px;min-height:212px;
+    padding:10px 10px max(10px,env(safe-area-inset-bottom));
+    grid-template-columns:94px minmax(0,1fr);
+    grid-template-rows:104px 78px;gap:8px 12px;
+  }
+  .controls .movement-controls{grid-column:1;grid-row:1 / 3;align-self:center;gap:14px}
+  .controls .movement-label{font-size:11px}
+  .controls .joystick{width:66px;height:66px}
+  .joystick button[data-hold]{width:36px;height:36px;font-size:19px}
+  .controls .controller-pad{grid-column:2;grid-row:1;max-width:none;gap:6px}
+  .controls .controller-pad button{min-height:48px!important;padding:6px!important;justify-content:center}
+  .controls .controller-pad button span{font-size:13px}
+  .controls .defense-controls{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:6px}
+  .controls .defense-controls button{min-width:0;min-height:36px;white-space:normal;font-size:11px;padding:4px}
+  .controls kbd{display:none}
+  .controls .defense-controls small{display:none}
+  .seme-meter{bottom:38px}
+  #release-version{bottom:2px;font-size:8px!important}
+}
+
+@media (max-height:600px) and (orientation:landscape){
+  #app>header{height:32px;min-height:32px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));gap:14px}
+  #app>header .top-center,#app>header .brand-sub,#app>header #sound,#app>header kbd{display:none}
+  #app main{position:relative}
+  #app .arena{flex:1;min-height:0}
+  #app .technique-bar{display:none}
+  #app .controls{
+    position:absolute;z-index:6;left:0;right:0;bottom:0;
+    height:116px;min-height:0;border:0;background:transparent;
+    padding:6px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    display:grid;grid-template-columns:100px minmax(0,1fr) 194px;
+    grid-template-rows:1fr;gap:12px;pointer-events:none;
+  }
+  #app .controls .movement-controls{grid-column:1;grid-row:1;align-self:center;pointer-events:auto}
+  #app .controls .movement-label{display:none}
+  #app .controls .joystick{width:64px;height:64px}
+  #app .controls .controller-pad{grid-column:3;grid-row:1;align-self:end;pointer-events:auto;gap:5px;max-width:none}
+  #app .controls .controller-pad button{height:44px;min-height:44px!important;padding:4px!important;justify-content:center}
+  #app .controls .controller-pad button span{font-size:12px}
+  #app .controls .defense-controls{
+    grid-column:2;grid-row:1;display:flex;align-items:end;justify-content:center;gap:5px;
+    pointer-events:none;
+  }
+  #app .controls .defense-controls button{pointer-events:auto;min-height:40px;min-width:40px;max-width:78px;padding:4px;font-size:10px;white-space:normal;background:#203542eb}
+  #app .controls .defense-controls small,#app .controls kbd{display:none}
+  #app .scoreboard{height:48px;padding:3px 12px;transform:none}
+  #app .clock strong{font-size:22px}
+  #app .clock small{font-size:7px}
+  #app .clock>span{font-size:8px}
+  #app .competitor .score-count{font-size:25px}
+  #app .competitor small{font-size:7px}
+  #app .competitor strong{font-size:11px}
+  #app .scoreboard.team-mode{padding:0 12px}
+  #app .team-strip{height:48px;grid-template-rows:14px 17px 17px}
+  #app .team-strip-top strong{font-size:13px}
+  #app .team-strip-summary>b{font-size:16px}
+  #app .team-strip-summary>strong,#app .team-strip-bout{font-size:9px}
+  #app .team-strip-bout .score-cell{width:13px;height:13px;font-size:9px}
+  #app canvas{top:48px;height:calc(100% - 48px)}
+  #app .scene-caption{display:none}
+  #app .seme-meter{bottom:122px;padding:4px 8px;font-size:8px}
+  #app .camera-control{right:14px;bottom:122px}
+  #app .camera-control button{padding:4px}
+  #app .cue{top:57px;padding:5px 10px;font-size:10px}
+  #app:has(#overlay:not(.hidden)) .controls{display:none}
+  #overlay:not(.hidden){padding:14px 24px;top:0}
+  #overlay:not(.hidden) .intro{width:min(560px,75vw)}
+  #release-version{bottom:0;font-size:8px!important}
+}

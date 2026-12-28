@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {spectatorReaction} from './competition-presentation.js';
 const material=(color,roughness=.8)=>new T.MeshStandardMaterial({color,roughness});
 export function buildCompetitionArena(scene,renderer,woodTexture){
   scene.background=new T.Color('#25333e');scene.fog=new T.Fog('#25333e',23,48);
@@ -46,6 +47,7 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   const skin=['#ae8062','#d1a686','#805642','#bd9275'];
   const hairColors=['#2c2521','#332b25','#4d4038','#77706a'];
   let audienceCount=0;
+  const audience=[];
   function placePersonPart(part,index,x,y,z,sx,sy,sz,color){
     matrix.makeScale(sx,sy,sz).setPosition(x,y,z);
     part.setMatrixAt(index,matrix);part.setColorAt(index,new T.Color(color));
@@ -60,6 +62,7 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     if((row*31+col*13)%11<3)continue;
     const variant=row*19+col*7, height=.88+(variant%7)*.04;
     const px=x+((variant%5)-2)*.025;
+    audience.push({px,y,z,height,variant});
     placePersonPart(jackets,audienceCount,px,y+.27*height,z+.01,.205,.264*height,.126,shirts[variant%shirts.length]);
     placePersonPart(faces,audienceCount,px,y+.57*height,z+.052,.094,.118*height,.092,skin[variant%skin.length]);
     placePersonPart(hair,audienceCount,px,y+.60*height,z+.044,.101,.103*height,.096,hairColors[variant%hairColors.length]);
@@ -100,4 +103,68 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   box(2.5,.09,.6,timber,9,.48,-3.5);for(const x of [8.05,9.95])box(.07,.45,.45,metal,x,.23,-3.5);
   const bamboo=material('#b99a62');for(let i=0;i<5;i++){const s=new T.Mesh(new T.CylinderGeometry(.018,.018,1.65,10),bamboo);s.position.set(8.55+i*.18,1.32,-3.6);s.rotation.z=-.12;scene.add(s);}
   const banner=text('2027 WKC','World Kendo Championships',1.2,.30,'#d0c4a7','#294e70');banner.rotation.x=-Math.PI/2;banner.position.set(0,.012,4.05);
+  // Court-side teammates are seated outside the safety strip, in addition
+  // to the raised public seats. Shared geometry keeps this lightweight.
+  const teamCloth=material('#172b40'),benchSkin=material('#bc9477'),benchHair=material('#282623');
+  const sphere=new T.SphereGeometry(1,10,8),limb=new T.CylinderGeometry(.042,.034,.29,8);
+  const teammates=[];
+  for(const side of [-1,1]){
+    box(3.05,.08,.40,timber,side*4.73,.36,-5.55);
+    for(const offset of [-1.2,1.2])box(.07,.32,.32,metal,side*4.73+offset,.16,-5.55);
+  }
+  const part=(parent,geometry,m,x,y,z,sx=1,sy=1,sz=1)=>{
+    const mesh=new T.Mesh(geometry,m);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
+  };
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    const root=new T.Group();root.name='team-bench-supporter';root.position.set(side*(3.5+i*.49),0,-5.55);scene.add(root);
+    const body=new T.Group();root.add(body);
+    part(body,sphere,teamCloth,0,.61,0,.17,.25,.11);
+    part(body,sphere,benchSkin,0,.96,.02,.086,.11,.084);
+    part(body,sphere,benchHair,0,1.01,0,.091,.073,.088);
+    for(const sign of [-1,1]){
+      part(body,sphere,teamCloth,sign*.10,.35,.15,.082,.075,.22);
+      part(body,sphere,teamCloth,sign*.10,.19,.30,.063,.19,.07);
+      part(body,sphere,benchSkin,sign*.10,.035,.35,.055,.032,.12);
+    }
+    const arms=[];
+    for(const sign of [-1,1]){
+      const arm=new T.Group();arm.position.set(sign*.165,.76,0);body.add(arm);
+      part(arm,limb,teamCloth,0,-.145,0);
+      part(arm,sphere,benchSkin,0,-.31,.025,.037,.051,.035);arms.push(arm);
+    }
+    teammates.push({root,body,arms,side,index:i});
+  }
+  let clock=0,pointAge=99,lastPoint=null,winningSide=0,refresh=0;
+  return {update(match,dt){
+    if(dt<=0)return;
+    clock+=dt;pointAge+=dt;refresh+=dt;
+    const key=`${match.bout}:${match.player.score}:${match.ai.score}`;
+    if(match.pointWait>0&&key!==lastPoint){
+      pointAge=0;winningSide=match.player.state==='hit'?1:-1;
+    }
+    lastPoint=key;
+    const exchange=(match.player.x+match.ai.x)/2;
+    for(const person of teammates){
+      const {root,body,arms,side,index}=person;
+      const reaction=side===winningSide?spectatorReaction(pointAge,index):0;
+      body.rotation.x=-.045-.09*reaction+Math.sin(clock*.7+index*1.7)*.012;
+      root.rotation.y=T.MathUtils.clamp(Math.atan2(exchange-root.position.x,5.55),-.45,.45);
+      arms[0].rotation.z=-.10-(index%3===0?reaction*1.5:reaction*.25);
+      arms[1].rotation.x=-.20-reaction*(index%2?.35:.8);
+    }
+    if(refresh<1/24)return;
+    refresh=0;
+    audience.forEach(({px,y,z,height,variant},i)=>{
+      const reaction=spectatorReaction(pointAge,i)*(variant%4===0?.065:.018);
+      const lean=Math.sin(clock*(.35+(variant%3)*.1)+variant)*.012+reaction;
+      const headX=T.MathUtils.clamp((exchange-px)*.003,-.025,.025);
+      matrix.makeScale(.205,.264*height,.126).setPosition(px,y+.27*height,z+.01+lean);
+      jackets.setMatrixAt(i,matrix);
+      matrix.makeScale(.094,.118*height,.092).setPosition(px+headX,y+.57*height,z+.052+lean*2);
+      faces.setMatrixAt(i,matrix);
+      matrix.makeScale(.101,.103*height,.096).setPosition(px+headX,y+.60*height,z+.044+lean*2);
+      hair.setMatrixAt(i,matrix);
+    });
+    for(const part of [jackets,faces,hair])part.instanceMatrix.needsUpdate=true;
+  }};
 }

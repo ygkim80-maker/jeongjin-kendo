@@ -25,6 +25,10 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
         .replace(/^      const closing=.*\n      p\.x\+=closing;a\.x-=closing;\n/m,'')
         .replace(/    \/\/ Judge the exchange together[^\n]*\n[\s\S]*?(?=    for\(const \[f,other,isPlayer\])/,'');
       current=outsideClash(current)
+        .replace('    this.teamExit=null;\n','')
+        .replace(/    \/\/ TEAM_CHANGE_EXIT_BEGIN[\s\S]*?    \/\/ TEAM_CHANGE_EXIT_END\n/,'')
+        .replace(/    \/\/ TEAM_CHANGE_ENTRY_BEGIN[\s\S]*?    \/\/ TEAM_CHANGE_ENTRY_END\n/,'')
+        .replace('    this.teamExit=[this.player,this.ai].map(f=>({x:f.x,z:f.z}));\n','')
         .replaceAll('z:0,depthVelocity:0,','')
         .replace('return Math.hypot(this.ai.x-this.player.x,this.ai.z-this.player.z);','return this.ai.x-this.player.x;')
         .replace('f.z=0;f.depthVelocity=0;','')

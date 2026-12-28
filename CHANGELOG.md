@@ -1,5 +1,13 @@
 # Release history
 
+## 정진 v2.1.2 — High-school match reference
+
+- Add a short outgoing walk/bow and the existing entrance ceremony between team bouts. Both 3- and 5-member orders are retained and the match clock waits for the ceremony.
+- Give the three officials independent observation speeds and start/stop thresholds. Stagger their point flags while retaining the existing unanimous scoring result.
+- Add twelve seated court-side teammates, delayed reactions on the scoring side, and subtle head/torso movement in the public seats. Geometry is shared and instanced audience updates are capped at 24 Hz.
+- Lower and rotate the torso more during received waist cuts, with less forward lunge and foot lift. Preserve the existing waist directions, hand trajectory and rigid shinai length.
+- Advance the visible release badge and service-worker cache identifier together. Preserve previous kote, full-floor controls, mobile layout and non-scoring contact fixes.
+
 ## 정진 v2.1.1
 
 - Pause match time and reject attack input during penalty stoppages. Open the passing lane only after a cut clears the block, evasion, and parry checks.

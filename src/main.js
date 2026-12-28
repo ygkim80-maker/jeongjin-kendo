@@ -7,14 +7,14 @@ import {installCompetitionUI} from './competition-ui.js';
 import {teamOrder} from './competition.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='20261208-v2.1.1')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','20261208-v2.1.1');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.2-match-flow')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.2-match-flow');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=20261208-v2.1.1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.2-match-flow',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.1';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.2';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -107,7 +107,7 @@ function events(){for(const e of match.drain()){
     const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'SPACE 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
     cue(`${NAMES[e.zone]} 공격이 옵니다 · ${defenseKey}`,1.1);
   }
-  if(e.type==='ceremony'){cue('입장 · 세 발 · 인사',1.35);}
+  if(e.type==='ceremony'){cue(match.ceremony?.exit?'대결 종료 · 퇴장 후 다음 선수 입장':'입장 · 세 발 · 인사',1.35);}
   if(e.type==='ready'){sound('start');voice(e.call);cue(e.call==='시작'?'중단 정렬 · 시작':'중단 정렬 · 두 판째',1.1);verdict(e.call,'이제부터 유효격자를 노릴 수 있습니다.');}
   if(e.type==='clinch_break'){cue('근접 대치 · 서로 물러납니다',1);verdict('죽도를 맞대고 대치했습니다.','이 간격에서는 후퇴하거나 퇴격 머리로 변화를 만드세요.');}
   if(e.type==='tsuba'){cue('코등이 싸움 · 중심을 다툽니다',1.25);verdict('코등이 싸움에 들어갔습니다.','양쪽이 코등이를 맞대고 밀고 비빈 뒤, 세 걸음씩 물러나 다시 공격합니다.');}
@@ -133,7 +133,7 @@ function events(){for(const e of match.drain()){
     verdict(e.player?`${technique}, 강타로 한 판.`:`맞수의 ${technique}, 강타로 한 판.`,e.player?'좋은 간격과 기회가 만났습니다. 자세를 회복하며 다음 수를 준비하세요.':'공격 준비 동작을 보고 방어하거나, 거리를 벌려 피해보세요.');
   }
   if(e.type==='restart')voice(e.call);
-  if(e.type==='bout'){syncNames();voice('시작');cue(`${e.side==='draw'?'무승부':e.side==='player'?'남색':'흰색'} · 다음 대결`,1.2);verdict(`단체전 ${e.bout}번째 대결 종료`,`현재 단체 점수 ${match.teamScore.player} : ${match.teamScore.ai}`);}
+  if(e.type==='bout'){syncNames();cue(`${e.side==='draw'?'무승부':e.side==='player'?'남색':'흰색'} · 다음 대결`,1.2);verdict(`단체전 ${e.bout}번째 대결 종료`,`현재 단체 점수 ${match.teamScore.player} : ${match.teamScore.ai}`);}
   if(e.type==='representative'){cue('승수·다득점 동률 · 대표전',1.6);verdict('대표전 · 한 판 승부','대표 선수 한 명이 1본으로 승부를 결정합니다.');}
   if(e.type==='end'){
     const record={at:new Date().toISOString(),team:match.team,winner:e.winner,player:match.team?match.teamScore.player:match.player.score,opponent:match.team?match.teamScore.ai:match.ai.score,teamPoints:match.team?match.teamPoints:null,attacks:match.stats.attacks,blocks:match.stats.blocks};const history=JSON.parse(localStorage.getItem('jeongjin-match-records')||'[]');localStorage.setItem('jeongjin-match-records',JSON.stringify([record,...history].slice(0,100)));

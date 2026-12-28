@@ -7,6 +7,7 @@ import {replayActors} from './v3/replay-pose.js';
 import {installGameCharacters} from './v3/game-characters.js';
 import {buildHumanReferees} from './v3/referees.js';
 import {buildCompetitionArena} from './v3/arena.js';
+import {observationTarget,flagDecision} from './v3/competition-presentation.js';
 import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,menEntryPose,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -120,7 +121,7 @@ export class Dojo {
     this.highlightState=null;this.scene.add(new T.HemisphereLight('#dce7df','#54402b',2.1));
     const sun=new T.DirectionalLight('#ffe2ae',4.1);sun.position.set(-5,9,-5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:25});sun.shadow.normalBias=.025;sun.shadow.bias=-.0003;sun.shadow.radius=3;this.scene.add(sun);
     const fill=new T.DirectionalLight('#badde9',1.0);fill.position.set(4,4,7);this.scene.add(fill);
-    buildCompetitionArena(this.scene,this.renderer,woodTexture);batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.referees=buildHumanReferees(this.scene);
+    this.arena=buildCompetitionArena(this.scene,this.renderer,woodTexture);batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.referees=buildHumanReferees(this.scene);
     document.body.classList.add('remodel-game');
     this.effects=[];this.pendingImpacts=[];this.makeDust();
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();
@@ -300,12 +301,17 @@ export class Dojo {
       const root=ref.red.parent;
       const home=root.userData.observationHome??=root.position.clone();
       const fixedView=!!this.beforeRender||!!replayFocus;
-      const follow=fixedView?0:clamp(exchangeX,-3.1,3.1);
-      const step=clamp(home.x+follow*(index===2?.78:.55)-root.position.x,-dt*1.45,dt*1.45);
       const exchangeZ=(this.player.root.position.z+this.ai.root.position.z)/2;
       const separation=Math.abs(this.player.root.position.z-this.ai.root.position.z);
-      const depth=fixedView?0:clamp(exchangeZ,-.45,.45)+Math.sign(home.z)*Math.min(.62,separation*.42);
-      const depthStep=clamp(home.z+depth-root.position.z,-dt*.80,dt*.80);
+      const target=observationTarget(home,index,exchangeX,exchangeZ,separation,fixedView||!!match.ceremony);
+      const dx=target.x-root.position.x,dz=target.z-root.position.z;
+      // Start and stop at different thresholds, instead of shuffling forever.
+      const error=Math.hypot(dx,dz);
+      root.userData.reposition=error>(root.userData.reposition ? .10 : .40);
+      const speed=[1.12,1.25,1.05][index];
+      const travel=root.userData.reposition?Math.min(error,dt*speed):0;
+      const step=error>0?dx/error*travel:0;
+      const depthStep=error>0?dz/error*travel:0;
       root.position.x+=step;
       root.position.z+=depthStep;
       const moving=clamp(Math.hypot(step,depthStep)/Math.max(.001,dt*1.45),0,1);
@@ -326,10 +332,11 @@ export class Dojo {
         gait.side=(step*cos-depthStep*sin)/distance;
         gait.forward=(step*sin+depthStep*cos)/distance;
       }
-      const sign=match.pointWait>0?(match.player.state==='hit'?-1:1):0;
+      const sign=flagDecision(match.pointWait,index,match.player.state==='hit');
       ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
       ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));
     }
+    this.arena?.update(match,active?dt:0);
     const center=(match.player.x+match.ai.x)/2;
     const narrow=this.width/this.height<1;
     const poses=narrow?[V(1.0,4.1,12.8),V(.5,5.8,15),V(9,4.5,11),V(-9,4.5,11)]:[V(.7,3.5,9.5),V(2.8,2.85,8.5),V(7,2.5,6.4),V(-7,2.5,6.4)];

@@ -124,12 +124,12 @@ export function attackMotion(zone,e,wind,restHand,restTip,counter=false,training
   const flight=clamp((e-(wind-.135))/.135,0,1);
   const feet=attackFeet(e,wind,zone);
   if(counter){feet.frontOffset*=.85;feet.backOffset*=.85;}
-  const waistLunge=counter?.82:zone==='men'?1.16:zone==='smallMen'?.78:zone==='kote'?.73:zone==='hikiDo'?-.30:zone==='gyakuDo'?.70:zone==='do'?.56:.48;
+  const waistLunge=counter?.62:zone==='men'?1.16:zone==='smallMen'?.78:zone==='kote'?.73:zone==='hikiDo'?-.30:zone==='gyakuDo'?.70:zone==='do'?.56:.48;
   const entryLean=zone==='men'?.17:zone==='smallMen'?.17:zone==='kote'?.12:zone==='hikiMen'?.095:zone==='hikiDo'?-.055:passing?.085:.065;
   // Common grip and torso commit together; do not withdraw the hands while
   // the body is only beginning its run-out. Direction and waist yaw stay intact.
   if(passing&&!headCut&&zone!=='kote')hand.z+=.10*weight*(1-ease((e-wind-followDuration)/.16));
   return {hand,tip:hand.clone().addScaledVector(dir,1.13),lean:-.018*prep+entryLean*weight,lunge:waistLunge*weight,
-    twist:(waist?(zone==='gyakuDo'?.54:.43)*cutSign:.055)*weight-(waist?.20*cutSign:.018)*prep,
-    sink:-.025*prep-.015*weight,frontLift:Math.sin(flight*Math.PI)*(zone==='hikiDo'?.025:zone==='men'?.115:zone==='smallMen'?.11:.075),...feet};
+    twist:(waist?(counter?.60:zone==='gyakuDo'?.54:.43)*cutSign:.055)*weight-(waist?.20*cutSign:.018)*prep,
+    sink:-.025*prep-(counter?.085:.015)*weight,frontLift:Math.sin(flight*Math.PI)*(zone==='hikiDo'?.025:zone==='men'?.115:zone==='smallMen'?.11:counter?.035:.075),...feet};
 }

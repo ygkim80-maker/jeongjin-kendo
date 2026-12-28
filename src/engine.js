@@ -25,6 +25,7 @@ const DIFFICULTY = {
 export class Match {
   constructor(random = Math.random) { this.random=random; this.reset(); }
   reset({level=2,practice=false,team=false,teamSize=3,ruleSet='quick'}={}) {
+    this.teamExit=null;
     this.level=level; this.practice=practice;this.team=team;this.teamSize=teamSize;this.ruleSet=ruleSet;this.teamScore={player:0,ai:0};this.teamPoints={player:0,ai:0};this.teamResults=[];this.pointSequence=[];this.bout=1;this.representative=false;this.roundTime=ruleSet==='standard'?240:180;this.time=this.roundTime;this.clock=0;this.winTarget=2;
     this.player=this.fighter(-2.65); this.ai=this.fighter(2.65);
     this.pressure=0; this.opening=0;this.clinchTime=0;this.clinchLimit=2.3;this.forcedRetreat=0;this.stoppage=0;this.pendingPenalty=null; this.aiThink=1.8; this.aiTactic='probe'; this.aiTacticTime=.8; this.lastAiZone=null;this.pointWait=0;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;this.tsubaFight=false;this.foulCooldown=14+this.random()*10;
@@ -56,6 +57,21 @@ export class Match {
     this.event('ceremony',{stage:'enter'});
   }
   stepCeremony(dt){
+    // TEAM_CHANGE_EXIT_BEGIN
+    if(this.ceremony.exit&&this.ceremony.elapsed<0){
+      const c=this.ceremony;c.elapsed=Math.min(0,c.elapsed+dt);
+      const progress=clamp((c.elapsed+c.exitDuration+.65)/c.exitDuration,0,1);
+      for(const [i,f] of [this.player,this.ai].entries()){
+        const start=c.exit[i],boundary=i===0?-5.35:5.35;
+        const lane=c.exit[0].x>c.exit[1].x?(i===0?-.70:.70):0;
+        f.x=start.x+(boundary-start.x)*progress;f.z=start.z*(1-progress)+lane*Math.sin(progress*Math.PI);
+        f.state=progress<1?'entry':'bow';f.elapsed=progress<1?progress*c.exitDuration:c.elapsed+.65;
+        f.velocity=progress<1?(boundary-start.x)/c.exitDuration:0;
+        f.depthVelocity=progress<1?(-start.z+lane*Math.PI*Math.cos(progress*Math.PI))/c.exitDuration:0;
+      }
+      return;
+    }
+    // TEAM_CHANGE_EXIT_END
     const c=this.ceremony;c.elapsed+=dt;const t=c.elapsed,p=this.player,a=this.ai;
     if(t<.9){const k=t/.9;p.x=-5.35+1.08*k;a.x=5.35-1.08*k;p.state=a.state='entry';p.elapsed=a.elapsed=t;p.velocity=1.2;a.velocity=-1.2;return;}
     if(t<1.52){p.x=-4.27;a.x=4.27;p.state=a.state='bow';p.elapsed=a.elapsed=t-.9;p.velocity=a.velocity=0;return;}
@@ -73,10 +89,20 @@ export class Match {
       else{this.end();return;}
     }else this.bout++;
     this.player.score=0;this.ai.score=0;this.player.points=[];this.ai.points=[];this.pointSequence=[];this.time=this.roundTime;
+    this.teamExit=[this.player,this.ai].map(f=>({x:f.x,z:f.z}));
   }
   resetExchange(){
     for(const f of [this.player,this.ai]){f.x=f.home;f.z=0;f.depthVelocity=0;f.state='idle';f.elapsed=0;f.velocity=0;}
     this.pressure=0;this.opening=0;this.aiThink=1.3;this.aiTactic='probe';this.aiTacticTime=.8;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;
+    // TEAM_CHANGE_ENTRY_BEGIN
+    if(this.teamExit){
+      const exit=this.teamExit;this.teamExit=null;
+      this.beginCeremony('시작');this.ceremony.exit=exit;
+      this.ceremony.exitDuration=Math.max(1.55,...exit.map((p,i)=>Math.hypot((i===0?-5.35:5.35)-p.x,p.z)/1.7));
+      this.ceremony.elapsed=-this.ceremony.exitDuration-.65;
+      for(const [i,f] of [this.player,this.ai].entries())Object.assign(f,exit[i]);
+    }
+    // TEAM_CHANGE_ENTRY_END
   }
   pushAtBoundary(){
     const p=this.player,a=this.ai;

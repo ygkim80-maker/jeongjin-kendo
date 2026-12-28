@@ -60,15 +60,17 @@ export class Match {
     // TEAM_CHANGE_EXIT_BEGIN
     if(this.ceremony.exit&&this.ceremony.elapsed<0){
       const c=this.ceremony;c.elapsed=Math.min(0,c.elapsed+dt);
+      if(c.elapsed===0)this.event('team_enter');
       const progress=clamp((c.elapsed+c.exitDuration+.65)/c.exitDuration,0,1);
       for(const [i,f] of [this.player,this.ai].entries()){
-        const start=c.exit[i],boundary=i===0?-5.35:5.35;
+        const start=c.exit[i],boundary=i===0?-6.6:6.6;
         const lane=c.exit[0].x>c.exit[1].x?(i===0?-.70:.70):0;
         f.x=start.x+(boundary-start.x)*progress;f.z=start.z*(1-progress)+lane*Math.sin(progress*Math.PI);
         f.state=progress<1?'entry':'bow';f.elapsed=progress<1?progress*c.exitDuration:c.elapsed+.65;
         f.velocity=progress<1?(boundary-start.x)/c.exitDuration:0;
         f.depthVelocity=progress<1?(-start.z+lane*Math.PI*Math.cos(progress*Math.PI))/c.exitDuration:0;
       }
+      if(c.elapsed===0)for(const [i,f] of [this.player,this.ai].entries())Object.assign(f,{x:i===0?-5.35:5.35,z:0,state:'entry',elapsed:0,velocity:0,depthVelocity:0});
       return;
     }
     // TEAM_CHANGE_EXIT_END
@@ -98,7 +100,7 @@ export class Match {
     if(this.teamExit){
       const exit=this.teamExit;this.teamExit=null;
       this.beginCeremony('시작');this.ceremony.exit=exit;
-      this.ceremony.exitDuration=Math.max(1.55,...exit.map((p,i)=>Math.hypot((i===0?-5.35:5.35)-p.x,p.z)/1.7));
+      this.ceremony.exitDuration=Math.max(1.55,...exit.map((p,i)=>Math.hypot((i===0?-6.6:6.6)-p.x,p.z)/1.7));
       this.ceremony.elapsed=-this.ceremony.exitDuration-.65;
       for(const [i,f] of [this.player,this.ai].entries())Object.assign(f,exit[i]);
     }

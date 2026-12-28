@@ -1,5 +1,11 @@
 # Release history
 
+## 정진 v2.1.3 — Separate incoming team competitors
+
+- Replace the apparent same-player retreat/re-entry with separate outgoing and incoming actor pairs. Next competitors wait outside the court, enter continuously, and remain active after the previous pair exits.
+- Switch roster names at entry rather than at the previous bout's end. Reset inactive actors when restarting or returning home. Hidden reserves skip skinning updates.
+- Add a repeatable "선수 교체 확인" control to the motion reviewer and regression coverage for actor identity, entry continuity and roster handoff timing.
+
 ## 정진 v2.1.2 — High-school match reference
 
 - Add a short outgoing walk/bow and the existing entrance ceremony between team bouts. Both 3- and 5-member orders are retained and the match clock waits for the ceremony.

@@ -8,6 +8,7 @@ import {installGameCharacters} from './v3/game-characters.js';
 import {buildHumanReferees} from './v3/referees.js';
 import {buildCompetitionArena} from './v3/arena.js';
 import {observationTarget,flagDecision} from './v3/competition-presentation.js';
+import {TeamSubstitution} from './v3/team-substitution.js';
 import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,menEntryPose,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -122,6 +123,9 @@ export class Dojo {
     const sun=new T.DirectionalLight('#ffe2ae',4.1);sun.position.set(-5,9,-5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:25});sun.shadow.normalBias=.025;sun.shadow.bias=-.0003;sun.shadow.radius=3;this.scene.add(sun);
     const fill=new T.DirectionalLight('#badde9',1.0);fill.position.set(4,4,7);this.scene.add(fill);
     this.arena=buildCompetitionArena(this.scene,this.renderer,woodTexture);batchStatic(this.scene);this.player=new Fighter(this.scene,'blue');this.ai=new Fighter(this.scene,'white');this.referees=buildHumanReferees(this.scene);
+    this.reserves=[new Fighter(this.scene,'blue'),new Fighter(this.scene,'white')];
+    for(const fighter of this.reserves)fighter.root.visible=false;
+    this.substitution=new TeamSubstitution([this.player,this.ai],this.reserves);
     document.body.classList.add('remodel-game');
     this.effects=[];this.pendingImpacts=[];this.makeDust();
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();
@@ -262,7 +266,11 @@ export class Dojo {
       batchStatic(root);this.referees.push(flags);
     }
   }
-  setNames(player,opponent){this.player.setName(player);this.ai.setName(opponent);}
+  setNames(player,opponent){
+    if(this.substitution?.change&&!this.substitution.change.swapped){this.nextNames=[player,opponent];return;}
+    this.player.setName(player);this.ai.setName(opponent);
+  }
+  resetTeamActors(){this.substitution.reset();this.nextNames=null;}
   makeDust(){
     const positions=[];for(let i=0;i<110;i++)positions.push((Math.random()-.5)*18,Math.random()*5,(Math.random()-.5)*12);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
@@ -283,7 +291,22 @@ export class Dojo {
     if(!point)return;this.highlightState={...point,elapsed:0,life:3.3,impactPlayed:false};
   }
   render(match,dt,active=true){
+    const substitution=this.substitution.advance(match.ceremony,active?dt:0);
+    if(substitution.started){
+      const size=[.98,1.025,.995,1.015,1][(Number(match.bout)||1)-1]??1;
+      for(const fighter of this.substitution.reserve){
+        const base=fighter.root.userData.rosterScale??=fighter.root.scale.clone();
+        fighter.root.scale.copy(base).multiplyScalar(size);
+      }
+    }
+    if(substitution.switched){
+      [this.player,this.ai]=this.substitution.active;
+      if(this.nextNames){this.setNames(...this.nextNames);this.nextNames=null;}
+    }
     let playerState=match.player,aiState=match.ai,replayFocus=null;
+    playerState=this.substitution.entryState(playerState,0,match.ceremony);
+    aiState=this.substitution.entryState(aiState,1,match.ceremony);
+    for(const {actor,state,isPlayer} of substitution.extras)actor.update(state,match.clock,dt,isPlayer,match.level,0,'chudan',{x:-state.x,z:state.z});
     if(this.highlightState){
       const h=this.highlightState;if(!h.paused){h.elapsed+=dt*.32;h.life-=dt;}
       const {actor,defender,wind}=replayActors(h,match.player,match.ai,match.level,h.elapsed);

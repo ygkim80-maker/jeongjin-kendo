@@ -37,7 +37,7 @@ export async function installTexturedOfficials(dojo){
     rig.mesh.material.customProgramCacheKey=()=>`official-${i}`;
     officials.push({rig,flags,parent});
   }
-  return {update(){
+  return {source,update(){
     for(const {rig,flags,parent} of officials){
       parent.updateMatrixWorld(true);
       const arms=[flags.red,flags.white].sort((a,b)=>a.position.x-b.position.x);

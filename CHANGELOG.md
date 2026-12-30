@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.4 — Arena scoreboards and team areas
+
+- Replace the two white event signs with double-sided electronic scoreboards showing live individual points, remaining time, team wins/totals and bout role. Court and spectator faces share the same display; screens do not receive cast shadows.
+- Lower the main championship banner and place the scoreboards in front of the stands with physical separation from the audience.
+- Replace simple bench figures with shared baked seated kendoka geometry, textured uncovered heads and seated coaches. Remove the isolated shinai rack and use that side area for additional waiting players and coaching staff.
+- Recheck the supplied high-school footage at 23–34 seconds. Move incoming competitors' waiting positions to the far side to avoid foreground perspective enlargement; preserve continuous entry and separate outgoing actors.
+
 ## 정진 v2.1.3 — Separate incoming team competitors
 
 - Replace the apparent same-player retreat/re-entry with separate outgoing and incoming actor pairs. Next competitors wait outside the court, enter continuously, and remain active after the previous pair exits.

@@ -268,7 +268,7 @@ export class Dojo {
   }
   setNames(player,opponent){
     if(this.substitution?.change&&!this.substitution.change.swapped){this.nextNames=[player,opponent];return;}
-    this.player.setName(player);this.ai.setName(opponent);
+    this.displayNames=[player,opponent];this.player.setName(player);this.ai.setName(opponent);
   }
   resetTeamActors(){this.substitution.reset();this.nextNames=null;}
   makeDust(){
@@ -359,7 +359,7 @@ export class Dojo {
       ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
       ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));
     }
-    this.arena?.update(match,active?dt:0);
+    this.arena?.update(match,active?dt:0,this.displayNames);
     const center=(match.player.x+match.ai.x)/2;
     const narrow=this.width/this.height<1;
     const poses=narrow?[V(1.0,4.1,12.8),V(.5,5.8,15),V(9,4.5,11),V(-9,4.5,11)]:[V(.7,3.5,9.5),V(2.8,2.85,8.5),V(7,2.5,6.4),V(-7,2.5,6.4)];

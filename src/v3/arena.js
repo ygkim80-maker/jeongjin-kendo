@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {spectatorReaction} from './competition-presentation.js';
+import {buildArenaScoreboards} from './arena-scoreboards.js';
 const material=(color,roughness=.8)=>new T.MeshStandardMaterial({color,roughness});
 export function buildCompetitionArena(scene,renderer,woodTexture){
   scene.background=new T.Color('#25333e');scene.fog=new T.Fog('#25333e',23,48);
@@ -18,7 +19,7 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   for(const x of [-13.8,13.8])box(.25,7,25,wall,x,3.5,0);
   box(25,1.1,.15,navy,0,.55,-11.27);
   // Timber acoustic slats and the recessed charcoal centre wall frame the court.
-  box(9.4,3,.20,navy,0,4.8,-11.24);
+  box(9.4,3,.20,navy,0,4.15,-11.24);
   for(let x=-12.6;x<13;x+=.44)if(Math.abs(x)>4.8)box(.10,4.3,.12,timber,x,3.7,-11.2);
   const glow=new T.MeshBasicMaterial({color:'#f5e5c5'});
   for(const x of [-12,-8,-4,0,4,8,12]){
@@ -33,8 +34,8 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
     const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}));scene.add(m);return m;
   };
-  text('World Kendo Championships','2027 WKC',9,2.05,'#eee5d1','#132a3b').position.set(0,4.7,-11.09);
-  for(const x of [-8.3,8.3])text('2027 WKC','World Kendo Championships',3.2,.8,'#263c4b','#e5e5d9').position.set(x,1,-6.35);
+  text('World Kendo Championships','2027 WKC',9,2.05,'#eee5d1','#132a3b').position.set(0,4.05,-11.09);
+  const scoreboards=buildArenaScoreboards(scene);
   // Low bleachers and repeated seats add depth without a heavy crowd simulation.
   const seatMaterial=material('#314c60'),seatGeometry=new T.BoxGeometry(.48,.10,.44),backGeometry=new T.BoxGeometry(.48,.43,.07);
   const stands=new T.Group();stands.name='arena-stands';scene.add(stands);
@@ -100,42 +101,28 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   // Officials' desk, barrier and an equipment station outside the match boundary.
   box(3.5,.09,.70,timber,0,.80,-5.38);for(const x of [-1.5,1.5])box(.08,.76,.54,metal,x,.38,-5.38);
   text('경기 운영본부','COMPETITION CONTROL',3.2,.55,'#e8e5d7','#132a3b').position.set(0,.49,-4.99);
-  box(2.5,.09,.6,timber,9,.48,-3.5);for(const x of [8.05,9.95])box(.07,.45,.45,metal,x,.23,-3.5);
-  const bamboo=material('#b99a62');for(let i=0;i<5;i++){const s=new T.Mesh(new T.CylinderGeometry(.018,.018,1.65,10),bamboo);s.position.set(8.55+i*.18,1.32,-3.6);s.rotation.z=-.12;scene.add(s);}
   const banner=text('2027 WKC','World Kendo Championships',1.2,.30,'#d0c4a7','#294e70');banner.rotation.x=-Math.PI/2;banner.position.set(0,.012,4.05);
   // Court-side teammates are seated outside the safety strip, in addition
   // to the raised public seats. Shared geometry keeps this lightweight.
-  const teamCloth=material('#172b40'),benchSkin=material('#bc9477'),benchHair=material('#282623');
-  const sphere=new T.SphereGeometry(1,10,8),limb=new T.CylinderGeometry(.042,.034,.29,8);
   const teammates=[];
   for(const side of [-1,1]){
-    box(3.05,.08,.40,timber,side*4.73,.36,-5.55);
-    for(const offset of [-1.2,1.2])box(.07,.32,.32,metal,side*4.73+offset,.16,-5.55);
+    box(3.85,.08,.45,timber,side*4.775,.44,-5.55);
+    for(const offset of [-1.5,1.5])box(.07,.40,.36,metal,side*4.775+offset,.20,-5.55);
+    box(.45,.08,2.3,timber,side*9.2,.44,-2.0);
+    for(const z of [-2.85,-1.15])box(.36,.40,.07,metal,side*9.2,.20,z);
   }
-  const part=(parent,geometry,m,x,y,z,sx=1,sy=1,sz=1)=>{
-    const mesh=new T.Mesh(geometry,m);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
-  };
   for(const side of [-1,1])for(let i=0;i<6;i++){
-    const root=new T.Group();root.name='team-bench-supporter';root.position.set(side*(3.5+i*.49),0,-5.55);scene.add(root);
+    const root=new T.Group();root.name='team-bench-supporter';root.position.set(side*(3.2+i*.63),0,-5.55);scene.add(root);
     const body=new T.Group();root.add(body);
-    part(body,sphere,teamCloth,0,.61,0,.17,.25,.11);
-    part(body,sphere,benchSkin,0,.96,.02,.086,.11,.084);
-    part(body,sphere,benchHair,0,1.01,0,.091,.073,.088);
-    for(const sign of [-1,1]){
-      part(body,sphere,teamCloth,sign*.10,.35,.15,.082,.075,.22);
-      part(body,sphere,teamCloth,sign*.10,.19,.30,.063,.19,.07);
-      part(body,sphere,benchSkin,sign*.10,.035,.35,.055,.032,.12);
-    }
-    const arms=[];
-    for(const sign of [-1,1]){
-      const arm=new T.Group();arm.position.set(sign*.165,.76,0);body.add(arm);
-      part(arm,limb,teamCloth,0,-.145,0);
-      part(arm,sphere,benchSkin,0,-.31,.025,.037,.051,.035);arms.push(arm);
-    }
-    teammates.push({root,body,arms,side,index:i});
+    teammates.push({root,body,arms:[],side,index:i});
+  }
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+    const root=new T.Group();root.name=i===0?'team-coach':'side-waiting-kendoka';root.position.set(side*9.2,0,-2.75+i*.75);root.rotation.y=-side*Math.PI/2;scene.add(root);
+    const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:i,coach:i===0});
   }
   let clock=0,pointAge=99,lastPoint=null,winningSide=0,refresh=0;
-  return {update(match,dt){
+  return {teammates,update(match,dt,names){
+    scoreboards.update(match,names);
     if(dt<=0)return;
     clock+=dt;pointAge+=dt;refresh+=dt;
     const key=`${match.bout}:${match.player.score}:${match.ai.score}`;
@@ -148,9 +135,8 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
       const {root,body,arms,side,index}=person;
       const reaction=side===winningSide?spectatorReaction(pointAge,index):0;
       body.rotation.x=-.045-.09*reaction+Math.sin(clock*.7+index*1.7)*.012;
-      root.rotation.y=T.MathUtils.clamp(Math.atan2(exchange-root.position.x,5.55),-.45,.45);
-      arms[0].rotation.z=-.10-(index%3===0?reaction*1.5:reaction*.25);
-      arms[1].rotation.x=-.20-reaction*(index%2?.35:.8);
+      const target=Math.atan2(exchange-root.position.x,-root.position.z),delta=target-root.rotation.y;
+      root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*.8));
     }
     if(refresh<1/24)return;
     refresh=0;

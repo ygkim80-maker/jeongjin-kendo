@@ -9,6 +9,7 @@ test('outgoing actors leave while distinct replacements enter continuously',()=>
   const substitution=new TeamSubstitution(old,next),ceremony={exit:[{},{}],elapsed:-1};
   const waiting=substitution.advance(ceremony,1/60);
   assert.equal(waiting.started,true);assert.equal(waiting.extras[0].actor,next[0]);
+  assert.ok(waiting.extras[0].state.z<0,'waiting competitors stay on the far side, rather than closer to the camera');
   assert.equal(substitution.active[0],old[0]);
   ceremony.elapsed=0;
   const entering=substitution.advance(ceremony,1/60);

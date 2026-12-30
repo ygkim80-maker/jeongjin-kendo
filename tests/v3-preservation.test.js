@@ -26,6 +26,11 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
         .replace(/    \/\/ Judge the exchange together[^\n]*\n[\s\S]*?(?=    for\(const \[f,other,isPlayer\])/,'');
       current=outsideClash(current)
         .replace('    this.teamExit=null;\n','')
+        .replace('    this.inspection=null;this.extension=false;\n','')
+        .replace(/  \/\/ INSPECTION_BEGIN[\s\S]*?  \/\/ INSPECTION_END\n/,'')
+        .replaceAll('this.finished||this.inspection||this.ceremony','this.finished||this.ceremony')
+        .replace('    if(this.inspection){this.inspection.elapsed+=dt;return;}\n','')
+        .replace("if(this.player.score===this.ai.score){this.extension=true;this.winTarget=this.player.score+1;this.time=this.roundTime;this.resetExchange();this.event('restart',{call:'승부',extension:true});return;}",'')
         .replace(/    \/\/ TEAM_CHANGE_EXIT_BEGIN[\s\S]*?    \/\/ TEAM_CHANGE_EXIT_END\n/,'')
         .replace(/    \/\/ TEAM_CHANGE_ENTRY_BEGIN[\s\S]*?    \/\/ TEAM_CHANGE_ENTRY_END\n/,'')
         .replace('    this.teamExit=[this.player,this.ai].map(f=>({x:f.x,z:f.z}));\n','')
@@ -44,8 +49,13 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
       expected=outsideClash(expected);
     }
     if(path==='index.html')current=current.replace(/<label>상대 도복.*?<\/label>/,'');
-    if(path==='index.html')current=current.replace('<span>세메</span><kbd>2</kbd>','<span>세메</span><kbd>SPACE</kbd>').replace('머리 방어 <kbd>SPACE</kbd>','머리 방어 <kbd>↑</kbd>');
+    if(path==='index.html')current=current.replace('<span>세메</span><kbd>2</kbd>','<span>세메</span><kbd>SPACE</kbd>').replace('머리 방어 <kbd>Q</kbd>','머리 방어 <kbd>↑</kbd>').replace('<span>찌름</span><kbd>SPACE</kbd>','<span>찌름</span><kbd>Q</kbd>');
     if(path==='index.html')expected=expected
+      .replace('<b>← / →</b>로 후퇴·전진합니다.','<b>방향키 ↑ / ↓ / ← / →</b>로 코트 전체를 이동합니다.')
+      .replace('<b>Space</b>를 누르면 세메와 이리미가 자연스럽게 번갈아 나옵니다.','<b>2</b>를 누르면 세메와 이리미가 자연스럽게 번갈아 나옵니다.')
+      .replace('<b>W / S / D / A / Q</b>','<b>W / S / D / A / Space</b>')
+      .replace('<b>1 또는 Shift</b>는 방어,','<b>Q</b>는 머리 방어, <b>Shift</b>는 손목·허리 방어, <b>1</b>은 경계선 몸받음,')
+      .replace('<b>C</b>는 시점 변경입니다.','<b>C</b>는 시점 변경, <b>F1</b>은 처음으로 돌아갑니다.')
       .replace('aria-label="이동 조이스틱"','aria-label="이동 조이스틱 · 앞뒤와 대각선 이동" title="코트 깊이 이동 J / K"')
        .replace(/<span>후퇴<\/span><b>전진<\/b>/,'<button type="button" class="move-back" data-hold="back" aria-label="후퇴">←</button><button type="button" class="move-forward" data-hold="forward" aria-label="전진">→</button><button type="button" class="move-far" data-hold="depthFar" aria-label="코트 안쪽 이동">↑</button><button type="button" class="move-near" data-hold="depthNear" aria-label="코트 바깥쪽 이동">↓</button>')
       .replace('이동 <b id="control-distance"','이동 <kbd>J / K</kbd> <b id="control-distance"')
@@ -57,7 +67,7 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
   const current=normalize(readFileSync(new URL('../src/main.js',import.meta.url),'utf8'));
   const baseline=normalize(execFileSync('git',['show','v2.1.1:src/main.js'],{encoding:'utf8'}));
   for(const [start,end] of [["const keys=","function syncNames()"],["function action(zone)","function events()"]]){
-    const controls=current.slice(current.indexOf(start),current.indexOf(end)).replace("KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',","").replace(/pointers.set\(event.pointerId,\[Math.abs\(x\).*?filter\(Boolean\)\);/,"pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');");
+    const controls=current.slice(current.indexOf(start),current.indexOf(end)).replace("KeyQ:'menGuard'","Space:'menGuard'").replace("{Space:'tsuki'","{KeyQ:'tsuki'").replace("['Space','KeyW'","['KeyQ','KeyW'").replace("KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',","").replace(/pointers.set\(event.pointerId,\[Math.abs\(x\).*?filter\(Boolean\)\);/,"pointers.set(event.pointerId,Math.abs(x)>.22?(x>0?'forward':'back'):Math.abs(y)>.3&&y<0?'seme':'');");
     assert.equal(controls.replace("ArrowUp:'depthFar'","ArrowUp:'menGuard'").replace("Space:'menGuard',Digit1:'push',Digit2:'seme'","Space:'seme',Digit1:'push'").replace("e.target.closest('button')||","").replace("joystick.hasPointerCapture(e.pointerId)","pointers.has(e.pointerId)").replace(/joystick.addEventListener\('click',e=>\{[\s\S]*?\n\}\);\n/,""),baseline.slice(baseline.indexOf(start),baseline.indexOf(end)),`preserved controls: ${start}`);
   }
 });

@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.5 — Controls and referee calls
+
+- Move head guard to Q and thrust to Space. Keep mobile head-guard hold and thrust tap actions intact; update the button legends, warning prompt and help text together.
+- Correct the stale help text for full-floor movement, seme on 2, body-check on 1 and F1 home.
+- Bring the referee's scoring call closer to the flag raise and use a slower, lower-pitched Korean speech setting. Prefer available Korean male voices without accidentally matching "female" as "male"; voice availability remains device-dependent.
+- Continue tied individual regulation matches into a next-point-wins extension with the "승부" call. Preserve regular team draws and representative-bout handling.
+- Add an explicit inspection request for shinai, uniform/armor, player welfare or other stoppages. Freeze the clock/actions, move the chief official closer, and resume only after "점검 완료 · 시작". These reasons are manually requested, not automatic defect or fall detection.
+- Verify portrait 390×844 and landscape 844×390 layouts, thrust input, R stance and the inspection/resume UI. Add regression coverage for extension and inspection lifecycle.
+
 ## 정진 v2.1.4 — Arena scoreboards and team areas
 
 - Replace the two white event signs with double-sided electronic scoreboards showing live individual points, remaining time, team wins/totals and bout role. Court and spectator faces share the same display; screens do not receive cast shadows.

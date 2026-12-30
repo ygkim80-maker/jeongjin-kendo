@@ -13,7 +13,7 @@ test('the match clock and attacks wait for a penalty stoppage to finish',()=>{
   for(let i=0;i<11;i++)match.step(.1);
   assert.ok(match.drain().some(event=>event.type==='resume'));
   match.step(.1);
-  assert.equal(match.finished,true);
+  assert.equal(match.finished,false);assert.equal(match.extension,true);
 });
 
 test('a blocked or evaded cut does not open the passing lane',()=>{

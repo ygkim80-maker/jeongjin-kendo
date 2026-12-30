@@ -326,7 +326,7 @@ export class Dojo {
       const fixedView=!!this.beforeRender||!!replayFocus;
       const exchangeZ=(this.player.root.position.z+this.ai.root.position.z)/2;
       const separation=Math.abs(this.player.root.position.z-this.ai.root.position.z);
-      const target=observationTarget(home,index,exchangeX,exchangeZ,separation,fixedView||!!match.ceremony);
+      const target=match.inspection&&index===2?{x:clamp(exchangeX,-4.8,4.8),z:clamp(exchangeZ+1.25,-2,3.15)}:observationTarget(home,index,exchangeX,exchangeZ,separation,fixedView||!!match.ceremony);
       const dx=target.x-root.position.x,dz=target.z-root.position.z;
       // Start and stop at different thresholds, instead of shuffling forever.
       const error=Math.hypot(dx,dz);

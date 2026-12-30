@@ -4,9 +4,9 @@ export function scoreboardState(match,names=['남색','흰색']){
   const order=match.teamSize===5?['선봉','2위','중견','부장','주장']:['선봉','중견','주장'];
   return {names,scores:[match.player.score,match.ai.score],
     clock:match.practice?'연습':`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`,
-    round:match.team?`단체전 · ${match.representative?'대표전':order[Number(match.bout)-1]??''}`:'개인전',
+    round:match.team?`단체전 · ${match.representative?'대표전':order[Number(match.bout)-1]??''}`:match.extension?'개인전 · 연장':'개인전',
     summary:match.team?`승수 ${match.teamScore.player} : ${match.teamScore.ai}   다득점 ${match.teamPoints.player} : ${match.teamPoints.ai}`:'2027 WORLD KENDO CHAMPIONSHIPS',
-    status:match.finished?'경기 종료':match.ceremony?'선수 교대 · 입장':match.pointWait>0?'한 판':'경기 진행',
+    status:match.finished?'경기 종료':match.inspection?`중지 · ${match.inspection.reason}`:match.ceremony?'선수 교대 · 입장':match.pointWait>0?'한 판':'경기 진행',
     point:match.pointWait>0?(match.player.state==='hit'?1:0):-1};
 }
 export function buildArenaScoreboards(scene){

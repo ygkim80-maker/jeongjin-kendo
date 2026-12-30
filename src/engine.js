@@ -26,6 +26,7 @@ export class Match {
   constructor(random = Math.random) { this.random=random; this.reset(); }
   reset({level=2,practice=false,team=false,teamSize=3,ruleSet='quick'}={}) {
     this.teamExit=null;
+    this.inspection=null;this.extension=false;
     this.level=level; this.practice=practice;this.team=team;this.teamSize=teamSize;this.ruleSet=ruleSet;this.teamScore={player:0,ai:0};this.teamPoints={player:0,ai:0};this.teamResults=[];this.pointSequence=[];this.bout=1;this.representative=false;this.roundTime=ruleSet==='standard'?240:180;this.time=this.roundTime;this.clock=0;this.winTarget=2;
     this.player=this.fighter(-2.65); this.ai=this.fighter(2.65);
     this.pressure=0; this.opening=0;this.clinchTime=0;this.clinchLimit=2.3;this.forcedRetreat=0;this.stoppage=0;this.pendingPenalty=null; this.aiThink=1.8; this.aiTactic='probe'; this.aiTacticTime=.8; this.lastAiZone=null;this.pointWait=0;this.counterWindow=0;this.aiGuard=0;this.aiEvade=0;this.tsubaFight=false;this.foulCooldown=14+this.random()*10;
@@ -37,7 +38,7 @@ export class Match {
   event(type,extra={}){this.events.push({type,...extra});}
   drain(){const e=this.events;this.events=[];return e;}
   engageTsuba(maxDistance=1.36){
-    if(this.finished||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=maxDistance)return false;
+    if(this.finished||this.inspection||this.ceremony||this.pointWait>0||this.forcedRetreat>0||this.distance>=maxDistance)return false;
     this.tsubaFight=true;this.clinchTime=0;
     // E는 근접 중인 상대의 예약 공격보다 우선한다. 코등이가 닿는
     // 간격을 고정해 몸통이 겹쳐 보이지 않게 한다.
@@ -135,6 +136,18 @@ export class Match {
     this.pendingPenalty={side,count:offender.warnings||2,reason,point};
     this.stoppage=1.12;this.event('stoppage',{reason});
   }
+  // INSPECTION_BEGIN
+  requestInspection(reason='장비 확인'){
+    if(this.finished||this.inspection||this.ceremony||this.pointWait>0||this.stoppage>0)return false;
+    this.inspection={reason,elapsed:0};
+    for(const f of [this.player,this.ai])Object.assign(f,{state:'idle',elapsed:0,velocity:0,depthVelocity:0,clinch:false,contactX:null,contactGap:null});
+    this.tsubaFight=false;this.event('stoppage',{reason,inspection:true});return true;
+  }
+  completeInspection(){
+    if(!this.inspection)return false;
+    this.inspection=null;this.aiThink=1.3;this.event('ready',{call:'시작'});return true;
+  }
+  // INSPECTION_END
   considerRoughPlay(dt){
     if(this.practice||this.foulCooldown>0||this.stoppage>0||this.pointWait>0)return;
     const candidates=[['player',this.player],['ai',this.ai]];
@@ -161,7 +174,7 @@ export class Match {
     f.velocity=(f.x-oldX)/dt;f.depthVelocity=(f.z-oldZ)/dt;
   }
   attack(zone){
-    if(!attacks.includes(zone)||this.finished||this.ceremony||this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false;
+    if(!attacks.includes(zone)||this.finished||this.inspection||this.ceremony||this.pointWait>0||this.stoppage>0||this.forcedRetreat>0) return false;
     // 코등이 싸움에서는 퇴격머리만 빠져나오며 유효타를 낼 수 있다.
     const hikiExit=this.tsubaFight&&zone==='hikiMen';
     if(this.tsubaFight&&!hikiExit)return false;
@@ -205,6 +218,7 @@ export class Match {
   tick(dt,input){
     if(this.finished)return;
     this.clock+=dt;
+    if(this.inspection){this.inspection.elapsed+=dt;return;}
     for(const f of [this.player,this.ai])f.impact=Math.max(0,f.impact-dt*3);
     if(this.ceremony){this.stepCeremony(dt);return;}
     if(this.pointWait>0){
@@ -221,7 +235,7 @@ export class Match {
       }
       return;
     }
-    if(!this.practice&&this.stoppage<=0){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}this.end();return;}}
+    if(!this.practice&&this.stoppage<=0){this.time=Math.max(0,this.time-dt);if(this.time<=0){if(this.team){if(this.representative){this.time=this.roundTime;}else{const side=this.player.score===this.ai.score?null:this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(!this.finished)this.resetExchange();}return;}if(this.player.score===this.ai.score){this.extension=true;this.winTarget=this.player.score+1;this.time=this.roundTime;this.resetExchange();this.event('restart',{call:'승부',extension:true});return;}this.end();return;}}
     this.opening=Math.max(0,this.opening-dt);
     this.counterWindow=Math.max(0,this.counterWindow-dt);
     this.aiGuard=Math.max(0,this.aiGuard-dt);this.aiEvade=Math.max(0,this.aiEvade-dt);this.foulCooldown=Math.max(0,this.foulCooldown-dt);

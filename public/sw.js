@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.4-match-flow';
+const CACHE='jeongjin-kendo-build-v2.1.5-match-flow';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

@@ -7,14 +7,14 @@ import {installCompetitionUI} from './competition-ui.js';
 import {teamOrder} from './competition.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.4-match-flow')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.4-match-flow');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.5-match-flow')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.5-match-flow');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.4-match-flow',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.5-match-flow',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.4';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.5';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -53,7 +53,7 @@ function sound(kind){
 function loadVoices(){if('speechSynthesis' in window)koreanVoices=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));}
 loadVoices();if('speechSynthesis' in window)window.speechSynthesis.addEventListener?.('voiceschanged',loadVoices);
 function speechVoice(role){
-  const referee=koreanVoices.find(v=>/injoon|male|hyunsu|민준|남성/i.test(v.name))||koreanVoices[0]||null;
+  const referee=koreanVoices.find(v=>/injoon|hyunsu|민준|남성|(?:^|[^a-z])male(?:$|[^a-z])/i.test(v.name))||koreanVoices[0]||null;
   if(role==='referee')return referee;
   return koreanVoices.find(v=>v!==referee&&/female|sunhi|sora|heami|유미|여성/i.test(v.name))||koreanVoices.find(v=>v!==referee)||referee;
 }
@@ -62,12 +62,12 @@ function voice(text,role='referee'){
   const utterance=new SpeechSynthesisUtterance(text);utterance.lang='ko-KR';utterance.volume=1;utterance.voice=speechVoice(role);
   if(role==='fighter'){utterance.rate=1.5;utterance.pitch=1.25;}
   // 심판은 낮게 끌지 않고, 중저음의 짧고 강한 명령으로 외친다.
-  else{utterance.rate=1.28;utterance.pitch=.62;}
+  else{utterance.rate=1.05;utterance.pitch=.55;}
   // 판정은 선수 기합을 즉시 끊고 들어가야 한 박자 늦지 않는다.
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
-function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),500);}
+function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),80);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
 function readSettings(){try{return JSON.parse(localStorage.getItem('jeongjin-settings')||'{}');}catch{return {};}}
 function saveSettings(){
@@ -104,7 +104,7 @@ function action(zone){
 }
 function events(){for(const e of match.drain()){
   if(e.type==='warning'){
-    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'SPACE 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
+    const defenseKey=['men','smallMen','hikiMen'].includes(e.zone)?'Q 머리 방어':['kote','do','hikiDo','gyakuDo'].includes(e.zone)?'SHIFT 손목·허리 방어':'간격 조절';
     cue(`${NAMES[e.zone]} 공격이 옵니다 · ${defenseKey}`,1.1);
   }
   if(e.type==='ceremony'){cue(match.ceremony?.exit?'대결 종료 · 퇴장 후 다음 선수 입장':'입장 · 세 발 · 인사',1.35);}
@@ -114,7 +114,7 @@ function events(){for(const e of match.drain()){
   if(e.type==='tsuba'){cue('코등이 싸움 · 중심을 다툽니다',1.25);verdict('코등이 싸움에 들어갔습니다.','양쪽이 코등이를 맞대고 밀고 비빈 뒤, 세 걸음씩 물러나 다시 공격합니다.');}
   if(e.type==='tsuba_break'){cue('코등이 싸움 종료 · 세 걸음 후퇴',1.15);verdict('심판이 간격을 정리합니다.','양쪽이 세 걸음 물러난 뒤 다시 공격할 수 있습니다.');}
   if(e.type==='push')cue(e.result==='held'?'상대가 중심을 지켰습니다':e.result==='yield'?'몸받음 · 상대가 물러납니다':'몸받음',.75);
-  if(e.type==='stoppage'){voice('중지');cue('중지 · 시작선으로 복귀',1.1);verdict('장외 가능성으로 경기를 중단합니다.','심판이 선수를 시작선으로 되돌립니다.');}
+  if(e.type==='stoppage'){voice('중지');cue(e.inspection?`중지 · ${e.reason}`:'중지 · 시작선으로 복귀',1.1);verdict(e.inspection?`선수 점검 · ${e.reason}`:'장외 가능성으로 경기를 중단합니다.',e.inspection?'심판이 확인하는 동안 시간이 멈춥니다. 점검을 마치면 시작을 누르세요.':'심판이 선수를 시작선으로 되돌립니다.');}
   if(e.type==='hansoku'){const offender=e.side==='player'?'남색':'흰색';cue(`${offender} 경고 △ ${e.point?'· 반칙 2회, 상대 1점':'· 누적 1회'}`,1.5);verdict(`${offender} 장외 경고`,e.point?'경고 2회로 상대에게 한 판이 주어졌습니다.':'두 번째 경고는 상대에게 한 판이 주어집니다.');}
   if(e.type==='resume')voice('계속');
   if(e.type==='separate'){cue('간격을 다시 잡습니다',.8);}
@@ -133,7 +133,7 @@ function events(){for(const e of match.drain()){
     $('point-flash').classList.add('show');$('point-flash').querySelector('span').textContent=`${e.player?'남색 · 수련자':'흰색 · 맞수'} / ${technique}`;
     verdict(e.player?`${technique}, 강타로 한 판.`:`맞수의 ${technique}, 강타로 한 판.`,e.player?'좋은 간격과 기회가 만났습니다. 자세를 회복하며 다음 수를 준비하세요.':'공격 준비 동작을 보고 방어하거나, 거리를 벌려 피해보세요.');
   }
-  if(e.type==='restart')voice(e.call);
+  if(e.type==='restart'){voice(e.call);cue(e.extension?'연장전 · 승부':e.call,1.3);if(e.extension)verdict('연장전 · 승부','다음 유효격자 한 판으로 승부를 결정합니다.');}
   if(e.type==='bout'){cue(`${e.side==='draw'?'무승부':e.side==='player'?'남색':'흰색'} · 다음 대결`,1.2);verdict(`단체전 ${e.bout}번째 대결 종료`,`현재 단체 점수 ${match.teamScore.player} : ${match.teamScore.ai}`);}
   if(e.type==='representative'){cue('승수·다득점 동률 · 대표전',1.6);verdict('대표전 · 한 판 승부','대표 선수 한 명이 1본으로 승부를 결정합니다.');}
   if(e.type==='end'){
@@ -159,6 +159,10 @@ function teamRoster(){
 }
 function rosterInputIndex(boutIndex){return (match.teamSize||3)===3?[0,2,4][boutIndex]??0:boutIndex;}
 function updateUI(){
+  inspectionPanel.classList.toggle('hidden',!match.inspection||!started);
+  $('inspection-caption').textContent=match.inspection?`중지 · ${match.inspection.reason}`:'';
+  $('inspection-stop').disabled=!started||match.finished;
+  if(match.extension)$('timer').previousElementSibling.textContent='연장전 · 한 판 승부';
   const seconds=Math.ceil(match.time);$('timer').textContent=match.practice?'연습':`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
   const timeText=match.practice?'연습':`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
   const playerScore=match.team?match.teamScore.player:match.player.score,aiScore=match.team?match.teamScore.ai:match.ai.score,target=match.team?2:match.winTarget;
@@ -192,17 +196,23 @@ let settingsWasPaused=false;
 $('settings-toggle').onclick=()=>{settingsWasPaused=paused;setPaused(true,false);$('settings-panel').showModal();};
 $('settings-close').onclick=()=>$('settings-panel').close();$('settings-panel').addEventListener('close',()=>{if(!settingsWasPaused)setPaused(false,false);});
 $('settings-save').onclick=saveSettings;
+const inspectionChoice=document.createElement('div');inspectionChoice.innerHTML='<label>심판 중지 사유<select id="inspection-reason"><option>죽도 점검</option><option>도복·호구 점검</option><option>쓰러짐·선수 상태 확인</option><option>기타 경기 중지</option></select></label><button id="inspection-stop" class="quiet">중지 · 선수 확인</button>';
+$('help-from-settings').after(inspectionChoice);
+const inspectionPanel=document.createElement('div');inspectionPanel.className='hidden';inspectionPanel.style.cssText='position:absolute;z-index:35;top:28%;left:50%;transform:translateX(-50%);max-width:85%;padding:14px;background:#142431f5;border:1px solid #b4b39b;border-radius:6px;text-align:center';
+inspectionPanel.innerHTML='<strong id="inspection-caption" role="status"></strong><br><button id="inspection-complete" style="margin-top:10px;min-height:44px">점검 완료 · 시작</button>';$('scene').parentElement.append(inspectionPanel);
+$('inspection-stop').onclick=()=>{if(!started||!match.requestInspection($('inspection-reason').value))return;clearInput();settingsWasPaused=false;$('settings-panel').close();};
+$('inspection-complete').onclick=()=>{clearInput();match.completeInspection();};
 const pushButton=document.createElement('button');pushButton.dataset.hold='push';pushButton.innerHTML='몸받음 <kbd>1</kbd>';pushButton.title='상대가 경계선 가까이에 있고 서로 붙었을 때 밀어내기';document.querySelector('.defense-controls').append(pushButton);
-const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'depthFar',KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',Space:'menGuard',Digit1:'push',Digit2:'seme',ShiftLeft:'guard',ShiftRight:'guard'};
+const keys={ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'depthFar',KeyJ:'depthFar',KeyI:'depthFar',KeyK:'depthNear',ArrowDown:'depthNear',KeyQ:'menGuard',Digit1:'push',Digit2:'seme',ShiftLeft:'guard',ShiftRight:'guard'};
 const pressedCodes=new Set();
 window.addEventListener('keydown',e=>{
   if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||$('help').open||$('settings-panel').open)return;
-  if(keys[e.code]||['KeyQ','KeyW','KeyS','KeyD','KeyA','KeyE','KeyR','F1','Escape','KeyC'].includes(e.code))e.preventDefault();
+  if(keys[e.code]||['Space','KeyW','KeyS','KeyD','KeyA','KeyE','KeyR','F1','Escape','KeyC'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='F1'){returnToIntro();return;}if(e.code==='Escape'){if(match.finished)returnToIntro();else setPaused(!paused);return;}if(e.code==='KeyC'){if(dojo)dojo.view=(dojo.view+1)%4;return;}if(e.code==='KeyE'){if(started&&match.engageTsuba()){updateUI();return;}match.stance='chudan';updateUI();return;}if(e.code==='KeyR'){match.stance='jodan';updateUI();return;}
   if(!started||paused||match.finished)return;
   if(keys[e.code]){pressedCodes.add(e.code);held.add(keys[e.code]);pressStarted.set(e.code,match.clock);}
-  const zone={KeyQ:'tsuki',KeyW:'men',KeyS:'smallMen',KeyD:'kote',KeyA:'do'}[e.code];if(zone)action(zone);
+  const zone={Space:'tsuki',KeyW:'men',KeyS:'smallMen',KeyD:'kote',KeyA:'do'}[e.code];if(zone)action(zone);
 });
 window.addEventListener('keyup',e=>{releaseTap(e.code,keys[e.code]);pressedCodes.delete(e.code);held.clear();for(const code of pressedCodes)held.add(keys[code]);});
 document.querySelectorAll('[data-hold]').forEach(button=>{

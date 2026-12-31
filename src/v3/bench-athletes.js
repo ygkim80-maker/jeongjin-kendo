@@ -1,3 +1,4 @@
+import {WAITING_HAND,WAITING_BLADE} from './team-waiting.js';
 import * as T from 'three';
 import {createGameRig} from './game-rig.js';
 import {createOfficialRig} from './official-rig.js';
@@ -37,8 +38,8 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
     const actorSource=new T.Mesh(identityGeometry(officialSource.geometry,identity),officialSource.material);
     const rig=createOfficialRig(actorSource),model=new T.Group();model.name=person.coach?'kneeling-team-coach':'standing-waiting-kendoka';
     const material=identityMaterial(officialSource.material,identity,{uniform:true,white:person.coach?false:person.side===1});
-    const hand=person.coach?V(-.16,-.055,.27):V(-.20,-.04,.12),direction=V(0,-.70,.714).normalize();
-    const targets=person.coach?[hand,V(.16,-.055,.27)]:[hand,V(.20,-.04,.12)];
+    const hand=person.coach?V(-.16,-.055,.27):V(...WAITING_HAND),direction=V(...WAITING_BLADE).normalize();
+    const targets=person.coach?[hand,V(.16,-.055,.27)]:[V(-.23,-.14,.04),V(.23,-.14,.04)];
     rig.update(targets,[new T.Quaternion(),new T.Quaternion()]);
     if(person.coach){
       model.add(new T.Mesh(bake(rig.mesh,p=>kneelingPoint(p,rig.sole)),material));
@@ -68,7 +69,7 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
   return {update(dt){
     time+=dt;refresh+=dt;if(refresh<1/20)return;refresh=0;
     for(const {person,human,armored,weapon,armorWeapon,armorGround} of animated){
-      human.visible=!person.armored;armored.visible=!!person.armored;weapon.visible=!person.sideWaiting;armorWeapon.visible=!!person.sideWaiting;armorGround.visible=!person.sideWaiting;
+      human.visible=!person.armored;armored.visible=!!person.armored;weapon.visible=false;armorWeapon.visible=!!person.sideWaiting;armorGround.visible=false;
     }
   }};
 }

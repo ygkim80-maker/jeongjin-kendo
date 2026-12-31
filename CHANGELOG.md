@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.9 — Waist carry during retreat
+
+- Reinspect supplied high-school match frames at 22–27 seconds. Keep the exiting athletes facing the opponent during backward retreat and bow.
+- Replace the downward carry with a near-horizontal left-hand shinai beside the waist; share carry landmarks between waiting models and outgoing/incoming actors.
+- Relax uncovered rear waiting hands and remove visible floor-shinai props. Preserve outer sideline waiting clearance and the outside-line teammate greeting.
+
+
 ## 정진 v2.1.8 — Sideline waiting clearance
 
 - Move both fully equipped sideline competitors to the outer arena ends (x ±9.8, z −1.5).

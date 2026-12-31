@@ -13,8 +13,8 @@ export function handoffPose(index,elapsed,incoming=false){
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function exitPresentation(state,index,ceremony){
  const sign=index===0?-1:1,total=ceremony.exitDuration+.65,t=ceremony.elapsed+total,walk=Math.max(.4,total-1.30),start=ceremony.exit[index];
- if(t<walk){const u=t/walk,p=smooth(u),speed=6*u*(1-u)/walk;return {...state,x:start.x+(sign*5.35-start.x)*p,z:(start.z??0)*(1-p),state:'entry',elapsed:t,velocity:(sign*5.35-start.x)*speed,depthVelocity:-(start.z??0)*speed,teamWaiting:true};}
- if(t<walk+.55)return {...state,x:sign*5.35,z:0,state:'bow',elapsed:t-walk,velocity:0,depthVelocity:0,teamWaiting:true};
+ if(t<walk){const u=t/walk,p=smooth(u),speed=6*u*(1-u)/walk;return {...state,x:start.x+(sign*5.35-start.x)*p,z:(start.z??0)*(1-p),state:'entry',elapsed:t,faceTarget:{x:-sign*5.35,z:0},velocity:(sign*5.35-start.x)*speed,depthVelocity:-(start.z??0)*speed,teamWaiting:true};}
+ if(t<walk+.55)return {...state,x:sign*5.35,z:0,state:'bow',elapsed:t-walk,faceTarget:{x:-sign*5.35,z:0},velocity:0,depthVelocity:0,teamWaiting:true};
  const u=Math.max(0,Math.min(1,(t-walk-.55)/.5)),p=smooth(u),greeting=ceremony.elapsed>=-.25;
  return {...state,x:sign*(5.35+1.25*p),z:0,state:p<1?'entry':'idle',elapsed:t,velocity:sign*1.25*6*u*(1-u)/.5,depthVelocity:0,teamWaiting:true,faceTarget:handoffPose(index,-.25).faceTarget,...(greeting?handoffPose(index,ceremony.elapsed):{})};
 }
@@ -25,3 +25,7 @@ export function incomingWaitingState(index,ceremony){
  const duration=ceremony.exitDuration??1.55,span=Math.max(.5,duration-.20),u=Math.max(0,Math.min(1,(ceremony.elapsed+duration+.65)/span)),p=smooth(u),speed=6*u*(1-u)/span,sign=index===0?-1:1;
  return {x:sign*(SIDE_WAITING_X+(7.1-SIDE_WAITING_X)*p),z:SIDE_WAITING_Z+(-.85-SIDE_WAITING_Z)*p,velocity:sign*(7.1-SIDE_WAITING_X)*speed,depthVelocity:(-.85-SIDE_WAITING_Z)*speed};
 }
+
+// Waist-height sageto: the blade runs beside/behind the body, not toward the floor.
+export const WAITING_HAND=[-.22,-.04,-.015];
+export const WAITING_BLADE=[0,-.035,-.9994];

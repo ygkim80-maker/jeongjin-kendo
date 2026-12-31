@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.8-sideline-waiting-clearance';
+const CACHE='jeongjin-kendo-build-v2.1.9-waist-carry-retreat';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

@@ -51,7 +51,7 @@ export async function installGameCharacters(dojo){
   }
   for(const fighter of [dojo.player,dojo.ai])attach(fighter);
   const officials=await installTexturedOfficials(dojo);
-  installBenchAthletes(dojo.arena?.teammates??[],source,officials.source,clothColor);
+  const waitingTeam=installBenchAthletes(dojo.arena?.teammates??[],source,officials.source);
   const badge=document.getElementById('release-version');if(badge)badge.textContent=`정진 v${RELEASE_VERSION}`;
   const uniformSelect=document.getElementById('opponent-uniform');
   function update(dt){
@@ -64,6 +64,7 @@ export async function installGameCharacters(dojo){
     }
     dojo.scene.updateMatrixWorld(true);
     officials.update();
+    waitingTeam.update(dt);
     for(const {fighter:f,rig,feet:ground} of adapters){
       if(!f.root.visible)continue;
       const hand=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.hand.clone()));

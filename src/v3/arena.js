@@ -102,23 +102,23 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
   box(3.5,.09,.70,timber,0,.80,-5.38);for(const x of [-1.5,1.5])box(.08,.76,.54,metal,x,.38,-5.38);
   text('경기 운영본부','COMPETITION CONTROL',3.2,.55,'#e8e5d7','#132a3b').position.set(0,.49,-4.99);
   const banner=text('2027 WKC','World Kendo Championships',1.2,.30,'#d0c4a7','#294e70');banner.rotation.x=-Math.PI/2;banner.position.set(0,.012,4.05);
-  // Court-side teammates are seated outside the safety strip, in addition
-  // to the raised public seats. Shared geometry keeps this lightweight.
+  // Waiting competitors stand clear of the boundary. Coaches have their
+  // own marked square in front of the spectator stands.
   const teammates=[];
   for(const side of [-1,1]){
-    box(3.85,.08,.45,timber,side*4.775,.44,-5.55);
-    for(const offset of [-1.5,1.5])box(.07,.40,.36,metal,side*4.775+offset,.20,-5.55);
-    box(.45,.08,2.3,timber,side*9.2,.44,-2.0);
-    for(const z of [-2.85,-1.15])box(.36,.40,.07,metal,side*9.2,.20,z);
+    const cx=side*2.9,cz=-5.3;
+    box(1.2,.009,1.2,lane,cx,.005,cz);
+    for(const dx of [-.6,.6])box(.025,.01,1.2,ivory,cx+dx,.01,cz);
+    for(const dz of [-.6,.6])box(1.2,.01,.025,ivory,cx,.01,cz+dz);
   }
-  for(const side of [-1,1])for(let i=0;i<6;i++){
-    const root=new T.Group();root.name='team-bench-supporter';root.position.set(side*(3.2+i*.63),0,-5.55);scene.add(root);
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+    const root=new T.Group();root.name='standing-team-reserve';root.position.set(side*(3.7+i*.70),0,-5.85);scene.add(root);
     const body=new T.Group();root.add(body);
-    teammates.push({root,body,arms:[],side,index:i});
+    teammates.push({root,body,arms:[],side,index:i,rosterSlot:i});
   }
-  for(const side of [-1,1])for(let i=0;i<3;i++){
-    const root=new T.Group();root.name=i===0?'team-coach':'side-waiting-kendoka';root.position.set(side*9.2,0,-2.75+i*.75);root.rotation.y=-side*Math.PI/2;scene.add(root);
-    const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:i,coach:i===0});
+  for(const side of [-1,1])for(const coach of [true,false]){
+    const root=new T.Group();root.name=coach?'kneeling-team-coach':'standing-warmup-kendoka';root.position.set(side*(coach?2.9:10),0,coach?-5.3:-2.4);root.rotation.y=coach?0:-side*Math.PI/2;scene.add(root);
+    const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:coach?0:4,rosterSlot:4,coach,practice:!coach});
   }
   let clock=0,pointAge=99,lastPoint=null,winningSide=0,refresh=0;
   return {teammates,update(match,dt,names){
@@ -133,8 +133,9 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const exchange=(match.player.x+match.ai.x)/2;
     for(const person of teammates){
       const {root,body,arms,side,index}=person;
+      root.visible=person.coach||!match.team||person.rosterSlot<(match.teamSize??5)&&person.rosterSlot!==(Number(match.bout)-1);
       const reaction=side===winningSide?spectatorReaction(pointAge,index):0;
-      body.rotation.x=-.045-.09*reaction+Math.sin(clock*.7+index*1.7)*.012;
+      body.rotation.x=(person.coach?-.018:0)-.025*reaction+Math.sin(clock*.7+index*1.7)*.004;
       const target=Math.atan2(exchange-root.position.x,-root.position.z),delta=target-root.rotation.y;
       root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*.8));
     }

@@ -5,16 +5,17 @@ import {Match,NAMES,clamp,TIMING} from './engine.js';
 import {Dojo} from './scene.js';
 import {installCompetitionUI} from './competition-ui.js';
 import {teamOrder} from './competition.js';
+import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.5-match-flow')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.5-match-flow');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.6-team-cast-score-records')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.6-team-cast-score-records');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.5-match-flow',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.6-team-cast-score-records',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.5';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.6';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -28,7 +29,6 @@ const teamSizeLabel=document.createElement('label');teamSizeLabel.htmlFor='team-
 const settingsSave=document.createElement('button');settingsSave.id='settings-save';settingsSave.className='primary settings-save';settingsSave.type='button';settingsSave.textContent='설정 저장';document.querySelector('.roster-settings').append(settingsSave);
 const teamStatus=document.createElement('span');teamStatus.id='team-status';teamStatus.className='team-status hidden';document.querySelector('.scoreboard .clock').append(teamStatus);
 const teamStrip=document.createElement('div');teamStrip.id='team-strip';teamStrip.className='team-strip hidden';teamStrip.innerHTML='<div class="team-strip-top"><b id="team-progress">1경기/3경기</b><strong id="team-clock">03:00</strong><span id="team-round">단체전 · 선봉</span></div><div class="team-strip-summary"><strong>남색팀</strong><b id="team-left-wins">0</b><span id="team-totals">승수 0:0 · 다득점 0:0</span><b id="team-right-wins">0</b><strong>흰색팀</strong></div><div class="team-strip-bout"><span id="team-left-player">남색 선봉</span><div id="team-left-points" class="points"></div><small>현재 대결</small><div id="team-right-points" class="points"></div><span id="team-right-player">흰색 선봉</span></div>';document.querySelector('.scoreboard').append(teamStrip);
-const SCORE_GLYPH={men:'ㅁ',smallMen:'ㅁ',hikiMen:'ㅁ',kote:'ㅅ',do:'ㅎ',hikiDo:'ㅎ',gyakuDo:'ㅎ',tsuki:'ㅉ',penalty:'반',win:'■'};
 const REFEREE_CALL={men:'머리',smallMen:'머리',hikiMen:'머리',kote:'손목',do:'허리',hikiDo:'허리',gyakuDo:'허리',tsuki:'찌름'};
 const held=new Set(),pointers=new Map();
 const pressStarted=new Map(),tapUntil=new Map();
@@ -170,7 +170,7 @@ function updateUI(){
   else{$('p-score').innerHTML=scoreCells(match.player.points,target,'player');$('a-score').innerHTML=scoreCells(match.ai.points,target,'ai');}
   $('p-count').textContent=String(playerScore);$('a-count').textContent=String(aiScore);
   $('p-warnings').innerHTML='△'.repeat(match.player.warnings);$('a-warnings').innerHTML='△'.repeat(match.ai.warnings);
-  const slot=match.representative?'대표전':teamRoster()[Math.min(Number(match.bout)||1,match.teamSize)-1];$('team-status').classList.add('hidden');document.querySelector('.scoreboard').classList.toggle('team-mode',match.team&&started);teamStrip.classList.toggle('hidden',!match.team||!started);if(match.team){$('team-progress').textContent=match.representative?'대표전':`${match.bout}경기/${match.teamSize}경기`;$('team-clock').textContent=timeText;$('team-round').textContent=match.representative?'단판 승부':`단체전 · ${slot}`;$('team-left-wins').textContent=match.teamScore.player;$('team-right-wins').textContent=match.teamScore.ai;$('team-totals').textContent=`승수 ${match.teamScore.player}:${match.teamScore.ai} · 다득점 ${match.teamPoints.player}:${match.teamPoints.ai}`;$('team-left-player').textContent=$('player-label').textContent;$('team-right-player').textContent=$('opponent-label').textContent;$('team-left-points').innerHTML=scoreCells(match.player.points,2,'player');$('team-right-points').innerHTML=scoreCells(match.ai.points,2,'ai');}
+  const slot=match.representative?'대표전':teamRoster()[Math.min(Number(match.bout)||1,match.teamSize)-1];$('team-status').classList.add('hidden');document.querySelector('.scoreboard').classList.toggle('team-mode',match.team&&started);teamStrip.classList.toggle('hidden',!match.team||!started);if(match.team){$('team-progress').textContent=match.representative?'대표전':`${match.bout}경기/${match.teamSize}경기`;$('team-clock').textContent=timeText;$('team-round').textContent=match.representative?'단판 승부':`단체전 · ${slot}`;$('team-left-wins').textContent=teamResultText(match,'player');$('team-right-wins').textContent=teamResultText(match,'ai');$('team-totals').textContent='승수 (총득점)';$('team-left-player').textContent=$('player-label').textContent;$('team-right-player').textContent=$('opponent-label').textContent;$('team-left-points').innerHTML=scoreCells(match.player.points,2,'player');$('team-right-points').innerHTML=scoreCells(match.ai.points,2,'ai');}
   const d=match.distance,label=match.tsubaFight?'코등이 싸움':d<1.25?'코등이 간격':d<=2.65?'일족일도':'원거리';$('distance-label').textContent=label;
   $('hud-distance').textContent=match.team?`승수 ${match.teamScore.player}:${match.teamScore.ai} · 다득점 ${match.teamPoints.player}:${match.teamPoints.ai}`:label;$('control-distance').textContent=label;$('distance-marker').style.left=`${clamp((d-.3)/10.5*100,0,100)}%`;
   $('distance-help').textContent=match.tsubaFight?'코등이 싸움 중입니다. 양쪽이 밀고 비빈 뒤 세 걸음씩 물러납니다.':d<1.25?'너무 가깝습니다. E를 누르면 코등이 싸움으로 들어갑니다.':d<=2.65?'죽도가 닿는 거리입니다. 빈틈을 노리세요.':'한 걸음씩 들어가 타격 거리를 만드세요.';

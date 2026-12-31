@@ -1,62 +1,70 @@
 import * as T from 'three';
 import {createGameRig} from './game-rig.js';
 import {createOfficialRig} from './official-rig.js';
+import {characterIdentity,identityGeometry,identityMaterial,addGlasses} from './character-identities.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 
-// Static seated figures share baked geometry; the twelve team members do
-// not add twelve per-frame skeleton solvers to the mobile game.
-export function seatedPoint(p,sole){
+function subset(geometry,keep){
+  const g=geometry.clone(),p=g.getAttribute('position'),indices=[];
+  for(let i=0;i<g.index.count;i+=3){const tri=[0,1,2].map(j=>g.index.getX(i+j));if(keep(tri.map(v=>V(p.getX(v),p.getY(v),p.getZ(v)))))indices.push(...tri);}
+  g.setIndex(indices);const result=g.toNonIndexed();result.computeBoundingBox();result.computeBoundingSphere();return result;
+}
+function bake(mesh,transform=p=>p){
+  const g=mesh.geometry.clone(),p=g.getAttribute('position'),v=new T.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);mesh.applyBoneTransform(i,v);transform(v);p.setXYZ(i,v.x,v.y,v.z);}
+  g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();
+  const result=g.index?g.toNonIndexed():g;result.computeBoundingBox();result.computeBoundingSphere();return result;
+}
+export function kneelingPoint(p,sole){
   if(p.y>=-.12)return p;
-  const t=T.MathUtils.clamp((-.12-p.y)/(-.12-sole),0,1);
-  const knee=.56;
-  p.y=t<knee?-.12-.06*t/knee:-.18-.31*(t-knee)/(1-knee);
-  p.z+=t<knee?.40*t/knee:.40-.06*(t-knee)/(1-knee);
-  return p;
+  const t=T.MathUtils.clamp((-.12-p.y)/(-.12-sole),0,1),k=.55;
+  p.y=t<k?-.12-.37*t/k:-.49+.035*(t-k)/(1-k);
+  p.z+=t<k?.31*t/k:.31-.48*(t-k)/(1-k);return p;
 }
-function bake(mesh,sole){
-  const g=mesh.geometry.clone(),positions=g.getAttribute('position'),p=new T.Vector3();
-  g.setAttribute('benchBindPosition',positions.clone());
-  for(let i=0;i<positions.count;i++){p.fromBufferAttribute(positions,i);mesh.applyBoneTransform(i,p);seatedPoint(p,sole);positions.setXYZ(i,p.x,p.y,p.z);}
-  g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+function shinai(){
+  const root=new T.Group(),bamboo=new T.MeshStandardMaterial({color:'#bd9d67',roughness:.65}),leather=new T.MeshStandardMaterial({color:'#d7cdb0',roughness:.85});
+  const stick=new T.Mesh(new T.CylinderGeometry(.014,.019,1.13,10),bamboo);stick.position.y=.565;root.add(stick);
+  const grip=new T.Mesh(new T.CylinderGeometry(.023,.023,.27,10),leather);grip.position.y=.06;root.add(grip);
+  const guard=new T.Mesh(new T.CylinderGeometry(.06,.06,.014,14),new T.MeshStandardMaterial({color:'#695335'}));guard.position.y=.21;root.add(guard);
+  const cap=new T.Mesh(new T.CylinderGeometry(.017,.017,.045,10),leather);cap.position.y=1.11;root.add(cap);return root;
 }
-export function installBenchAthletes(people,source,officialSource,colorCloth){
-  let headGeometry=officialSource.geometry.clone();const hp=headGeometry.getAttribute('position'),headIndices=[];
-  const index=headGeometry.index;
-  for(let i=0;i<index.count;i+=3){const tri=[index.getX(i),index.getX(i+1),index.getX(i+2)];if(tri.every(v=>hp.getY(v)>.59))headIndices.push(...tri);}
-  headGeometry.setIndex(headIndices);headGeometry.translate(0,-.17,0);
-  headGeometry=headGeometry.toNonIndexed();headGeometry.computeBoundingBox();
-  const headMaterial=officialSource.material.clone();headMaterial.roughness=.85;
-  const templates=[false,true].map(white=>{
-    const rig=createGameRig(source,{white});colorCloth(rig.mesh.material,white);
-    const compile=rig.mesh.material.onBeforeCompile;
-    rig.mesh.material.onBeforeCompile=shader=>{compile(shader);shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 benchBindPosition;').replace('kendokaBindPosition=position;','kendokaBindPosition=benchBindPosition;');};
-    rig.mesh.material.customProgramCacheKey=()=>white?'seated-white-bind-1':'seated-navy-bind-1';
-    const hand=V(-.10,-.03,.23),direction=V(1,.03,.02).normalize();rig.constrainGrip(hand,direction);
-    rig.update({hand,tip:hand.clone().addScaledVector(direction,1.13),feet:rig.legs.map(l=>l.a.clone())});
-    let body=bake(rig.mesh,rig.sole);const bp=body.getAttribute('position'),kept=[];
-    for(let i=0;i<body.index.count;i+=3){const tri=[0,1,2].map(j=>body.index.getX(i+j));if(tri.every(v=>bp.getY(v)<.42))kept.push(...tri);}
-    body.setIndex(kept);body=body.toNonIndexed();body.computeVertexNormals();body.computeBoundingBox();
-    const group=new T.Group();group.name='seated-kendoka';
-    group.add(new T.Mesh(body,rig.mesh.material),new T.Mesh(bake(rig.hakama,rig.sole),rig.hakama.material),new T.Mesh(headGeometry,headMaterial));
-    return group;
-  });
-  const coachRig=createOfficialRig(officialSource);
-  coachRig.update([V(-.17,.05,.29),V(.17,.05,.29)],[new T.Quaternion(),new T.Quaternion()]);
-  const coachMaterial=officialSource.material.clone();coachMaterial.roughness=.9;
-  coachMaterial.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      float neutral=(1.0-smoothstep(.08,.16,abs(diffuseColor.r-diffuseColor.g)))*(1.0-smoothstep(.08,.16,abs(diffuseColor.g-diffuseColor.b)));
-      float bright=smoothstep(.35,.65,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.065,.095),neutral*bright);
-    `);
-  };
-  const coach=new T.Mesh(bake(coachRig.mesh,coachRig.sole),coachMaterial);coach.name='seated-team-coach';
+export function installBenchAthletes(people,source,officialSource){
+  const clothRig=createGameRig(source),clothGeometry=bake(clothRig.hakama);
+  const feetGeometry=subset(source.geometry,tri=>tri.every(p=>p.y<-.87));
+  const animated=[];
   for(const person of people){
-    person.body.clear();person.arms=[];
-    const model=person.coach?coach.clone():templates[person.side===1?1:0].clone(true);
-    const scale=(person.coach?1.13:1.276)*(.98+(person.index%3)*.015);
-    model.position.set(.04,.49*scale,.02);model.scale.setScalar(scale);
+    const identity=characterIdentity(person.side,person.rosterSlot??person.index,person.coach?'coach':'athlete');
+    const actorSource=new T.Mesh(identityGeometry(officialSource.geometry,identity),officialSource.material);
+    const rig=createOfficialRig(actorSource),model=new T.Group();model.name=person.coach?'kneeling-team-coach':'standing-waiting-kendoka';
+    const material=identityMaterial(officialSource.material,identity,{uniform:true,white:person.coach?false:person.side===1});
+    const hand=person.coach?V(-.16,-.055,.27):V(-.02,.13,.18),direction=V(0,.42,.907).normalize();
+    const targets=person.coach?[hand,V(.16,-.055,.27)]:[hand,hand.clone().addScaledVector(direction,.19)];
+    rig.update(targets,[new T.Quaternion(),new T.Quaternion()]);
+    if(person.coach){
+      model.add(new T.Mesh(bake(rig.mesh,p=>kneelingPoint(p,rig.sole)),material));
+      model.position.y=.49*1.13;model.scale.set(1.13*identity.width,1.13,1.13*identity.depth);
+    }else{
+      const upper=subset(rig.mesh.geometry,tri=>tri.some(p=>p.y>-.13));rig.mesh.geometry=upper;rig.mesh.material=material;model.add(rig.mesh);
+      const cloth=new T.Mesh(clothGeometry,new T.MeshStandardMaterial({color:person.side===1?'#dcdcd3':'#172a43',roughness:.94,side:T.DoubleSide}));model.add(cloth);
+      model.add(new T.Mesh(feetGeometry,source.material));
+      model.position.y=-clothRig.sole*1.21*identity.height;
+      model.scale.set(1.21*identity.width,1.21*identity.height,1.21*identity.depth);
+      const weapon=shinai();weapon.position.copy(hand);weapon.quaternion.setFromUnitVectors(V(0,1,0),direction);model.add(weapon);
+      const lapel=new T.Mesh(new T.PlaneGeometry(.045,.36),new T.MeshStandardMaterial({color:person.side===1?'#bfc1b8':'#0c1b30',roughness:.9,side:T.DoubleSide}));lapel.position.set(.025,.36,.145);lapel.rotation.z=-.30;model.add(lapel);
+      animated.push({person,rig,weapon,hand,direction});
+    }
+    if(identity.glasses)addGlasses(model);
+    person.body.clear();person.body.add(model);person.detailed=true;person.identity=identity;
     model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
-    person.body.add(model);person.detailed=true;
   }
+  let refresh=0,time=0;
+  return {update(dt){
+    time+=dt;refresh+=dt;if(refresh<1/20)return;refresh=0;
+    for(const {person,rig,weapon,hand,direction} of animated){
+      if(!person.root.visible||!person.practice)continue;
+      const angle=Math.sin(time*1.1+person.side)*.13,dir=direction.clone().applyAxisAngle(V(1,0,0),angle),grip=hand.clone();grip.y+=Math.sin(time*1.1+person.side)*.025;
+      rig.update([grip,grip.clone().addScaledVector(dir,.19)],[new T.Quaternion(),new T.Quaternion()]);
+      weapon.position.copy(grip);weapon.quaternion.setFromUnitVectors(V(0,1,0),dir);
+    }
+  }};
 }

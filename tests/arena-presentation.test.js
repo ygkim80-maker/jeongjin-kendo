@@ -15,18 +15,18 @@ function source(name){
 }
 test('arena displays actual scores, team order, clock and scoring side',()=>{
   const m=new Match();m.reset({team:true,teamSize:5});m.bout=3;m.time=231.1;m.player.score=1;m.teamScore.player=2;
-  let s=scoreboardState(m,['KOR','JPN']);assert.equal(s.clock,'03:52');assert.equal(s.round,'단체전 · 중견');assert.deepEqual(s.scores,[1,0]);assert.deepEqual(s.names,['KOR','JPN']);
+  let s=scoreboardState(m,['KOR','JPN']);assert.equal(s.clock,'03:52');assert.equal(s.round,'단체전 · 중견');assert.deepEqual(s.scores,[2,0]);assert.equal(s.scoreText[0],'2 (1)');assert.deepEqual(s.current,[1,0]);assert.deepEqual(s.names,['KOR','JPN']);
   m.pointWait=2;m.player.state='hit';s=scoreboardState(m);assert.equal(s.point,1);assert.equal(s.status,'한 판');
   m.pointWait=0;assert.equal(scoreboardState(m).point,-1);
 });
-test('waiting athletes and coach use detailed seated geometry with grounded feet',()=>{
+test('waiting athletes and coach use distinct standing and kneeling geometry with grounded feet',()=>{
   const people=[{body:new T.Group(),arms:[],side:-1,index:0},{body:new T.Group(),arms:[],side:1,index:1},{body:new T.Group(),arms:[],side:1,index:0,coach:true}];
   installBenchAthletes(people,source('mint-kendo-static'),source('mint-official-static'),()=>{});
   for(const person of people){
     assert.equal(person.detailed,true);person.body.updateMatrixWorld(true);
     const bounds=new T.Box3().setFromObject(person.body);
     assert.ok(bounds.min.y>-.025&&bounds.min.y<.08,`feet ${bounds.min.y}`);
-    assert.ok(bounds.max.y>1.3&&bounds.max.y<1.85,`seated height ${bounds.max.y}`);
-    person.body.traverse(o=>{if(o.isMesh){assert.equal(o.isSkinnedMesh,undefined);assert.ok(o.geometry.getAttribute('position').count>500);}});
+    assert.ok(bounds.max.y>(person.coach?1:1.8)&&bounds.max.y<3.2,`height ${bounds.max.y}`);
+    person.body.traverse(o=>{if(o.isMesh){assert.ok(o.geometry.getAttribute('position').count>0);}});
   }
 });

@@ -88,3 +88,7 @@
   #app .controls .defense-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,40px);align-content:end;align-items:stretch}
   #app .controls .defense-controls button{max-width:none}
 }
+
+.team-strip-summary{grid-template-columns:minmax(0,1fr) 100px minmax(90px,auto) 100px minmax(0,1fr)}
+.team-strip-summary>b{white-space:nowrap;font-size:25px}
+@media(max-width:700px){.team-strip-summary{grid-template-columns:minmax(0,1fr) 64px 78px 64px minmax(0,1fr)}.team-strip-summary>b{font-size:17px}.team-strip-summary>span{font-size:10px}}

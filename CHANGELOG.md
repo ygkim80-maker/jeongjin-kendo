@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.6 — Team cast and score records
+
+- Stand waiting kendoka farther from the boundary with shinai; place kneeling coaches inside marked squares near the stands. Add compact practice movement for the end waiting slot.
+- Vary fictional Korean/Japanese cast head shapes, hair, glasses and body builds; preserve roster builds during separate incoming/outgoing actor handoffs.
+- Display team wins (total points) in the HUD and both sides of arena scoreboards, including live bout points without double counting completed bouts. Circle the first scoring record; show warnings as triangles and penalty points as ㅂ.
+- Verify geometry grounding, team totals, two-warning penalty awards, roster identity consistency and existing animation/control regressions.
+- Browser visual smoke attempt blocked by repeated CDP focus-emulation timeouts.
+
+
 ## 정진 v2.1.5 — Controls and referee calls
 
 - Move head guard to Q and thrust to Space. Keep mobile head-guard hold and thrust tap actions intact; update the button legends, warning prompt and help text together.

@@ -1,11 +1,14 @@
 import * as T from 'three';
+import {teamResultText,scoreRecords} from '../team-score.js';
 export function scoreboardState(match,names=['남색','흰색']){
   const seconds=Math.max(0,Math.ceil(match.time??0));
   const order=match.teamSize===5?['선봉','2위','중견','부장','주장']:['선봉','중견','주장'];
-  return {names,scores:[match.player.score,match.ai.score],
+  return {names,scores:match.team?[match.teamScore.player,match.teamScore.ai]:[match.player.score,match.ai.score],
+    scoreText:match.team?[teamResultText(match,'player'),teamResultText(match,'ai')]:[String(match.player.score),String(match.ai.score)],
+    current:[match.player.score,match.ai.score],records:[scoreRecords(match.player.points,match.pointSequence,'player'),scoreRecords(match.ai.points,match.pointSequence,'ai')],
     clock:match.practice?'연습':`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`,
     round:match.team?`단체전 · ${match.representative?'대표전':order[Number(match.bout)-1]??''}`:match.extension?'개인전 · 연장':'개인전',
-    summary:match.team?`승수 ${match.teamScore.player} : ${match.teamScore.ai}   다득점 ${match.teamPoints.player} : ${match.teamPoints.ai}`:'2027 WORLD KENDO CHAMPIONSHIPS',
+    summary:match.team?`승수 (총득점) · 현재 대결 ${match.player.score} : ${match.ai.score}`:'2027 WORLD KENDO CHAMPIONSHIPS',
     status:match.finished?'경기 종료':match.inspection?`중지 · ${match.inspection.reason}`:match.ceremony?'선수 교대 · 입장':match.pointWait>0?'한 판':'경기 진행',
     point:match.pointWait>0?(match.player.state==='hit'?1:0):-1};
 }
@@ -37,10 +40,14 @@ export function buildArenaScoreboards(scene){
       ctx.fillStyle=s.point===i?'#213d48':'#102332';ctx.fillRect(i?533:21,88,470,205);
       ctx.fillStyle=i?'#ecece4':'#e19785';ctx.font='600 33px "Malgun Gothic",sans-serif';
       const name=s.names[i]??(i?'흰색':'남색');ctx.fillText(name.length>12?name.slice(0,11)+'…':name,x,121,440);
-      ctx.fillStyle='#f3f4e7';ctx.font='700 123px sans-serif';ctx.fillText(String(s.scores[i]),x,215);
-      if(s.point===i){ctx.fillStyle='#edd49a';ctx.font='600 26px "Malgun Gothic",sans-serif';ctx.fillText('한 판',x,277);}
+      ctx.fillStyle='#f3f4e7';ctx.font=`700 ${match.team?91:123}px sans-serif`;ctx.fillText(s.scoreText[i],x,207);
+      for(const [j,record] of s.records[i].entries()){
+        const px=x-28+(j*56);ctx.font='600 33px "Malgun Gothic",sans-serif';ctx.fillStyle='#eee7d4';ctx.fillText(record.symbol,px,274);
+        if(record.first){ctx.strokeStyle='#d87e66';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,274,22,0,Math.PI*2);ctx.stroke();}
+      }
     }
     ctx.fillStyle='#bdc9d3';ctx.font='25px "Malgun Gothic",sans-serif';ctx.fillText(s.summary,512,323);
+    ctx.fillStyle='#e6b96b';ctx.font='23px sans-serif';ctx.fillText(`경고 ${'△'.repeat(match.player.warnings??0)}`,150,361);ctx.fillText(`경고 ${'△'.repeat(match.ai.warnings??0)}`,874,361);
     ctx.fillStyle='#849ba9';ctx.font='22px "Malgun Gothic",sans-serif';ctx.fillText(s.status,512,361);texture.needsUpdate=true;
   }};
 }

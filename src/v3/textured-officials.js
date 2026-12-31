@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createOfficialRig} from './official-rig.js';
+import {characterIdentity,identityGeometry,addGlasses} from './character-identities.js';
 let asset;
 export async function installTexturedOfficials(dojo){
   asset??=new GLTFLoader().loadAsync('/models/candidates/mint-official-static.glb');
@@ -8,7 +9,10 @@ export async function installTexturedOfficials(dojo){
   if(!source)throw new Error('심판 인물 모델 메시가 없습니다.');
   const officials=[];
   for(const [i,flags] of dojo.referees.entries()){
-    const parent=flags.red.parent,rig=createOfficialRig(source);rig.mesh.position.y=-rig.sole;
+    const identity=characterIdentity(i===1?1:-1,i,'official');
+    const castSource=new T.Mesh(identityGeometry(source.geometry,identity),source.material);
+    const parent=flags.red.parent,rig=createOfficialRig(castSource);rig.mesh.position.y=-rig.sole;
+    if(identity.glasses)addGlasses(rig.mesh);
     for(const child of parent.children)if(child!==flags.red&&child!==flags.white)child.visible=false;
     for(const arm of [flags.red,flags.white]){
       arm.position.x=Math.sign(arm.position.x)*.22;arm.position.y=1.526;
@@ -32,6 +36,9 @@ export async function installTexturedOfficials(dojo){
         float hair=smoothstep(.78,.85,p.y)*(1.0-smoothstep(.055,.13,p.z));
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${i===2?'1.25':i===0?'.58':'.78'},hair*.65);
         ${i===2?'float hairLuma=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hairLuma*.95,hairLuma,hairLuma*.98),hair*.82);':''}
+        float head=smoothstep(.63,.68,p.y);float luma=dot(diffuseColor.rgb,vec3(.299,.587,.114));
+        diffuseColor.rgb=mix(diffuseColor.rgb,${identity.gray?'vec3(.24,.25,.25)':'vec3(.025,.026,.03)'},head*(1.0-smoothstep(.17,.31,luma))*.85);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(${identity.tint.join(',')}),head);
       `);
     };
     rig.mesh.material.customProgramCacheKey=()=>`official-${i}`;

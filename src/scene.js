@@ -9,6 +9,7 @@ import {buildHumanReferees} from './v3/referees.js';
 import {buildCompetitionArena} from './v3/arena.js';
 import {observationTarget,flagDecision} from './v3/competition-presentation.js';
 import {TeamSubstitution} from './v3/team-substitution.js';
+import {characterIdentity} from './v3/character-identities.js';
 import {attackPassProgress,attackTravel,isPassingCut,strikeFinish,followStep,attackWeight,menEntryPose,limitFootReach} from './footwork.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -126,6 +127,7 @@ export class Dojo {
     this.reserves=[new Fighter(this.scene,'blue'),new Fighter(this.scene,'white')];
     for(const fighter of this.reserves)fighter.root.visible=false;
     this.substitution=new TeamSubstitution([this.player,this.ai],this.reserves);
+    this.applyRosterBuild(this.player,0);this.applyRosterBuild(this.ai,0);
     document.body.classList.add('remodel-game');
     this.effects=[];this.pendingImpacts=[];this.makeDust();
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();
@@ -270,7 +272,11 @@ export class Dojo {
     if(this.substitution?.change&&!this.substitution.change.swapped){this.nextNames=[player,opponent];return;}
     this.displayNames=[player,opponent];this.player.setName(player);this.ai.setName(opponent);
   }
-  resetTeamActors(){this.substitution.reset();this.nextNames=null;}
+  applyRosterBuild(fighter,slot){
+    const profile=characterIdentity(fighter.side==='white'?1:-1,slot),base=fighter.root.userData.rosterScale??=fighter.root.scale.clone();
+    fighter.root.scale.set(base.x*profile.width,base.y*profile.height,base.z*profile.depth);
+  }
+  resetTeamActors(){this.substitution.reset();this.nextNames=null;this.applyRosterBuild(this.player,0);this.applyRosterBuild(this.ai,0);}
   makeDust(){
     const positions=[];for(let i=0;i<110;i++)positions.push((Math.random()-.5)*18,Math.random()*5,(Math.random()-.5)*12);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
@@ -293,11 +299,7 @@ export class Dojo {
   render(match,dt,active=true){
     const substitution=this.substitution.advance(match.ceremony,active?dt:0);
     if(substitution.started){
-      const size=[.98,1.025,.995,1.015,1][(Number(match.bout)||1)-1]??1;
-      for(const fighter of this.substitution.reserve){
-        const base=fighter.root.userData.rosterScale??=fighter.root.scale.clone();
-        fighter.root.scale.copy(base).multiplyScalar(size);
-      }
+      for(const fighter of this.substitution.reserve)this.applyRosterBuild(fighter,(Number(match.bout)||1)-1);
     }
     if(substitution.switched){
       [this.player,this.ai]=this.substitution.active;

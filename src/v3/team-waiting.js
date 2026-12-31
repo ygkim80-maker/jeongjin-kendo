@@ -27,5 +27,9 @@ export function incomingWaitingState(index,ceremony){
 }
 
 // Waist-height sageto: the blade runs beside/behind the body, not toward the floor.
-export const WAITING_HAND=[-.22,-.04,-.015];
+export const WAITING_HAND=[.22,-.04,-.015];
 export const WAITING_BLADE=[0,-.035,-.9994];
+
+// This model faces +Z: anatomical left is bind-space +X (arm index 1).
+export const CARRY_ARM=1;
+export const GREETING_ARM=0;

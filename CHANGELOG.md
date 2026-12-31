@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.10 — Anatomical left-hand carry
+
+- Correct the model-facing convention: +Z forward means the +X glove is anatomical left. Carry with arm 1 and greet with arm 0.
+- Apply the same single-left-hand carry to initial entry, bow, approach, substitution and outgoing retreat; blend into two-hand grip only during the draw phase.
+- Add regression checks for handedness and initial-entry/draw lifecycle.
+
+
 ## 정진 v2.1.9 — Waist carry during retreat
 
 - Reinspect supplied high-school match frames at 22–27 seconds. Keep the exiting athletes facing the opponent during backward retreat and bow.

@@ -39,3 +39,10 @@ test('restarting during substitution hides waiting actors',()=>{
   const s=new TeamSubstitution(old,next);s.advance({exit:[{},{}],elapsed:-1},.01);s.reset();
   assert.equal(next[0].root.visible,false);assert.equal(old[0].root.visible,true);assert.equal(s.change,null);
 });
+
+test('initial entry and bow keep the left-hand carry until drawing the shinai',()=>{
+ const s=new TeamSubstitution([actor('a'),actor('b')],[actor('c'),actor('d')]);
+ for(const elapsed of [.2,1.2,2]){const p=s.entryState({x:-5,z:0},0,{elapsed});assert.equal(p.teamWaiting,true);assert.equal(p.teamWaitingWeight,1);}
+ const draw=s.entryState({x:-2.65,z:0},0,{elapsed:2.8});assert.ok(draw.teamWaitingWeight>0&&draw.teamWaitingWeight<1);
+ assert.equal(s.entryState({x:-2.65,z:0},0,null).teamWaiting,undefined);
+});

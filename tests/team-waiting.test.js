@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {waitingRoster,handoffPose,exitPresentation,incomingWaitingState,SIDE_WAITING_X,WAITING_HAND,WAITING_BLADE} from '../src/v3/team-waiting.js';
+import {waitingRoster,handoffPose,exitPresentation,incomingWaitingState,SIDE_WAITING_X,WAITING_HAND,WAITING_BLADE,CARRY_ARM,GREETING_ARM} from '../src/v3/team-waiting.js';
 test('three rear waiting places remain populated for three and five member teams',()=>{
  for(const teamSize of [3,5])for(let bout=1;bout<=teamSize;bout++){
  const p=waitingRoster({team:true,teamSize,bout});assert.equal(p.rear.length,3);assert.equal(new Set(p.rear).size,3);assert.ok(!p.rear.includes(bout-1));assert.ok(!p.rear.includes(p.next));
@@ -30,3 +30,5 @@ test('retreat carries shinai beside waist above the floor and keeps facing the o
  assert.ok(tipHeight>.85);assert.ok(Math.abs(WAITING_BLADE[1])<.05);assert.ok(WAITING_BLADE[2]<-.95);
  const c={exitDuration:3,elapsed:-2,exit:[{x:-1,z:.2},{x:1,z:-.2}]};const p=exitPresentation({},0,c);assert.ok(p.velocity<0);assert.ok(p.faceTarget.x>p.x);
 });
+
+test('anatomical left carries the shinai and the opposite arm greets',()=>{assert.ok(WAITING_HAND[0]>0);assert.equal(CARRY_ARM,1);assert.equal(GREETING_ARM,0);});

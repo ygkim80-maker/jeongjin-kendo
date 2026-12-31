@@ -1,4 +1,4 @@
-import {WAITING_HAND,WAITING_BLADE} from './team-waiting.js';
+import {WAITING_HAND,WAITING_BLADE,CARRY_ARM,GREETING_ARM} from './team-waiting.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createGameRig} from './game-rig.js';
@@ -74,9 +74,9 @@ export async function installGameCharacters(dojo){
       if(f.frameState?.teamWaiting){
         const amount=f.frameState.teamWaitingWeight??1;
         hand.lerp(new T.Vector3(...WAITING_HAND),amount);const direction=tip.clone().sub(hand).normalize().lerp(new T.Vector3(...WAITING_BLADE).normalize(),amount).normalize();tip.copy(hand).addScaledVector(direction,1.13);
-        const right=new T.Vector3(.23,-.06,.09),g=f.frameState.teamGreeting??0;
-        if(g>0){const target=f.frameState.greetingTarget;const toward=new T.Vector3(target.x,1.25,target.z);rig.mesh.worldToLocal(toward);right.lerp(toward,g);const shoulder=rig.arms[1].s,delta=right.clone().sub(shoulder),reach=rig.arms[1].lengths.reduce((a,b)=>a+b,0);if(delta.length()>reach)right.copy(shoulder).addScaledVector(delta.normalize(),reach);}
-        right.lerp(hand.clone().addScaledVector(tip.clone().sub(hand).normalize(),.19),1-(f.frameState.teamWaitingWeight??1));wrists=[hand.clone(),right];
+        const right=new T.Vector3(-.23,-.06,.09),g=f.frameState.teamGreeting??0;
+        if(g>0){const target=f.frameState.greetingTarget;const toward=new T.Vector3(target.x,1.25,target.z);rig.mesh.worldToLocal(toward);right.lerp(toward,g);const shoulder=rig.arms[GREETING_ARM].s,delta=right.clone().sub(shoulder),reach=rig.arms[GREETING_ARM].lengths.reduce((a,b)=>a+b,0);if(delta.length()>reach)right.copy(shoulder).addScaledVector(delta.normalize(),reach);}
+        const amountRight=1-(f.frameState.teamWaitingWeight??1),normalLeft=hand.clone().addScaledVector(tip.clone().sub(hand).normalize(),.19);right.lerp(hand,amountRight);wrists=[];wrists[GREETING_ARM]=right;wrists[CARRY_ARM]=hand.clone().lerp(normalLeft,amountRight);
       }
       const blade=tip.clone().sub(hand);
       if(!wrists)rig.constrainGrip(hand,blade.clone().normalize());

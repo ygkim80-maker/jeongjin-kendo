@@ -56,7 +56,7 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
       const armorRig=createGameRig(source,{white:person.side===1});configureCloth(armorRig.mesh.material,person.side===1);armored.add(armorRig.mesh);
       armored.scale.copy(model.scale);armored.position.copy(model.position);
       const armorWeapon=shinai();armorWeapon.position.copy(hand);armorWeapon.quaternion.setFromUnitVectors(V(0,1,0),direction);armored.add(armorWeapon);const armorGround=weapon.clone();armored.add(armorGround);
-      armorRig.update({hand,tip:hand.clone().addScaledVector(direction,1.13),wrists:[hand,V(.23,-.06,.09)],feet:armorRig.legs.map(l=>l.a.clone())});
+      armorRig.update({hand,tip:hand.clone().addScaledVector(direction,1.13),wrists:[V(-.23,-.06,.09),hand],feet:armorRig.legs.map(l=>l.a.clone())});
       model.userData.armored=armored;
       animated.push({person,human:model,armored,weapon,armorWeapon,armorGround});
     }

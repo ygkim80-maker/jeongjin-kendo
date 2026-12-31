@@ -31,9 +31,10 @@ export class TeamSubstitution {
   }
   entryState(state,index,ceremony){
     if(this.change&&!this.change.swapped&&ceremony?.exit&&ceremony.elapsed<0)return exitPresentation(state,index,ceremony);
-    if(!this.change?.swapped||!ceremony||ceremony.elapsed<0||ceremony.elapsed>=.9)return state;
+    const carry=ceremony&&ceremony.elapsed>=0&&ceremony.elapsed<3.10?{teamWaiting:true,teamWaitingWeight:1-smooth((ceremony.elapsed-2.55)/.55),teamGreeting:0}:{};
+    if(!this.change?.swapped||!ceremony||ceremony.elapsed<0||ceremony.elapsed>=.9)return {...state,...carry};
     const weight=1-smooth(ceremony.elapsed/.9);
-    return {...state,teamWaiting:true,teamWaitingWeight:weight,teamGreeting:0,x:state.x+(index===0?-1:1)*1.75*weight,z:state.z-.85*weight};
+    return {...state,...carry,x:state.x+(index===0?-1:1)*1.75*weight,z:state.z-.85*weight};
   }
   reset(){for(const actor of this.reserve)actor.root.visible=false;for(const actor of this.active)actor.root.visible=true;this.change=null;}
 }

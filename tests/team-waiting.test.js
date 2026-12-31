@@ -1,0 +1,19 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {waitingRoster,handoffPose,exitPresentation} from '../src/v3/team-waiting.js';
+test('three rear waiting places remain populated for three and five member teams',()=>{
+ for(const teamSize of [3,5])for(let bout=1;bout<=teamSize;bout++){
+ const p=waitingRoster({team:true,teamSize,bout});assert.equal(p.rear.length,3);assert.equal(new Set(p.rear).size,3);assert.ok(!p.rear.includes(bout-1));assert.ok(!p.rear.includes(p.next));
+ }
+});
+test('outgoing competitors bow inside the line before crossing to the glove greeting',()=>{
+ for(const i of [0,1]){const c={exitDuration:3,exit:[{x:-1,z:.5},{x:1,z:-.2}]},sign=i?-1:1;
+ let bowed=false,greeted=false,last=null;
+ for(let e=-3.65;e<0;e+=.01){c.elapsed=e;const p=exitPresentation({},i,c);
+ if(p.state==='bow'){bowed=true;assert.equal(Math.abs(p.x),5.35);assert.equal(p.z,0);}
+ if(p.teamGreeting>0){assert.ok(bowed);assert.ok(Math.abs(p.x)>6.5);greeted=true;}
+ if(last)assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<.12);last=p;
+ }assert.ok(bowed&&greeted);}
+});
+test('glove greeting is bounded and both athletes target the same outside point',()=>{
+ const a=handoffPose(0,-.12),b=handoffPose(0,-.12,true);assert.deepEqual(a.greetingTarget,b.greetingTarget);assert.ok(a.teamGreeting>0&&a.teamGreeting<=1);assert.equal(handoffPose(0,0).teamGreeting,0);assert.ok(Math.abs(a.greetingTarget.x)>6.6);
+});

@@ -8,14 +8,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.6-team-cast-score-records')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.6-team-cast-score-records');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.7-team-waiting-and-handoff')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.7-team-waiting-and-handoff');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.6-team-cast-score-records',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.7-team-waiting-and-handoff',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.6';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.7';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');

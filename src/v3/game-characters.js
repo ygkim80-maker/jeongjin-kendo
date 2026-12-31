@@ -51,7 +51,7 @@ export async function installGameCharacters(dojo){
   }
   for(const fighter of [dojo.player,dojo.ai])attach(fighter);
   const officials=await installTexturedOfficials(dojo);
-  const waitingTeam=installBenchAthletes(dojo.arena?.teammates??[],source,officials.source);
+  const waitingTeam=installBenchAthletes(dojo.arena?.teammates??[],source,officials.source,clothColor);
   const badge=document.getElementById('release-version');if(badge)badge.textContent=`정진 v${RELEASE_VERSION}`;
   const uniformSelect=document.getElementById('opponent-uniform');
   function update(dt){
@@ -67,16 +67,25 @@ export async function installGameCharacters(dojo){
     waitingTeam.update(dt);
     for(const {fighter:f,rig,feet:ground} of adapters){
       if(!f.root.visible)continue;
-      const hand=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.hand.clone()));
-      const tip=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.tip.clone()));
+      let hand=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.hand.clone()));
+      let tip=rig.mesh.worldToLocal(f.body.localToWorld(f.pose.tip.clone()));
+      let wrists=null;
+      if(f.frameState?.teamWaiting){
+        const amount=f.frameState.teamWaitingWeight??1;
+        hand.lerp(new T.Vector3(-.20,-.04,.12),amount);const direction=tip.clone().sub(hand).normalize().lerp(new T.Vector3(0,-.70,.714).normalize(),amount).normalize();tip.copy(hand).addScaledVector(direction,1.13);
+        const right=new T.Vector3(.23,-.06,.09),g=f.frameState.teamGreeting??0;
+        if(g>0){const target=f.frameState.greetingTarget;const toward=new T.Vector3(target.x,1.25,target.z);rig.mesh.worldToLocal(toward);right.lerp(toward,g);const shoulder=rig.arms[1].s,delta=right.clone().sub(shoulder),reach=rig.arms[1].lengths.reduce((a,b)=>a+b,0);if(delta.length()>reach)right.copy(shoulder).addScaledVector(delta.normalize(),reach);}
+        right.lerp(hand.clone().addScaledVector(tip.clone().sub(hand).normalize(),.19),1-(f.frameState.teamWaitingWeight??1));wrists=[hand.clone(),right];
+      }
       const blade=tip.clone().sub(hand);
-      rig.constrainGrip(hand,blade.clone().normalize());
+      if(!wrists)rig.constrainGrip(hand,blade.clone().normalize());
       tip.copy(hand).add(blade);
       f.shinai.position.copy(f.body.worldToLocal(rig.mesh.localToWorld(hand.clone())));
+      const visualTip=f.body.worldToLocal(rig.mesh.localToWorld(tip.clone()));f.shinai.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),visualTip.sub(f.shinai.position).normalize());
       const feet=ground.update(f.root,f.frameState||{state:'idle',elapsed:0},f.frameWind||.24,dt).map(p=>rig.mesh.worldToLocal(p));
       const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
       const footRotation=inverse.multiply(f.root.getWorldQuaternion(new T.Quaternion()));
-      rig.update({hand,tip,feet,footRotation,lowerRotation:f.body.quaternion.clone().invert(),headRotation:f.head.quaternion});
+      rig.update({hand,tip,feet,wrists,footRotation,lowerRotation:f.body.quaternion.clone().invert(),headRotation:f.head.quaternion});
     }
   }
   return {update,adapters};

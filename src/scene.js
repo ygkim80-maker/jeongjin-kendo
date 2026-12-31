@@ -451,7 +451,9 @@ class Fighter {
   }
   update(f,time,dt,player,level,pointWait,stance,opponent){
     this.frameState=f;this.frameWind=strikeWind(f.zone,player,level);
-    this.root.position.x=f.x;this.root.rotation.y=opponent?Math.atan2(opponent.x-f.x,(opponent.z??0)-(f.z??0)):player?Math.PI/2:-Math.PI/2;
+    if(f.faceTarget)opponent=f.faceTarget;
+    this.root.position.x=f.x;const heading=opponent?Math.atan2(opponent.x-f.x,(opponent.z??0)-(f.z??0)):player?Math.PI/2:-Math.PI/2;
+    this.root.rotation.y=f.teamWaiting?this.root.rotation.y+Math.atan2(Math.sin(heading-this.root.rotation.y),Math.cos(heading-this.root.rotation.y))*(1-Math.exp(-dt*10)):heading;
     const wind=strikeWind(f.zone,player,level);
     // Every committed cut exits on a lane beside the opponent instead of
     // stopping in front of them or visually passing through their body.

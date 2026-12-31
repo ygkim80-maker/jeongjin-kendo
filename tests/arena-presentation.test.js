@@ -1,3 +1,4 @@
+import {createGameRig} from '../src/v3/game-rig.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,4 +30,13 @@ test('waiting athletes and coach use distinct standing and kneeling geometry wit
     assert.ok(bounds.max.y>(person.coach?1:1.8)&&bounds.max.y<3.2,`height ${bounds.max.y}`);
     person.body.traverse(o=>{if(o.isMesh){assert.ok(o.geometry.getAttribute('position').count>0);}});
   }
+});
+
+test('single-hand waiting frees the right glove and restores common grip for combat',()=>{
+ const rig=createGameRig(source('mint-kendo-static')),hand=new T.Vector3(-.20,-.04,.12),tip=hand.clone().add(new T.Vector3(0,-.7,.714)),feet=rig.legs.map(l=>l.a.clone());
+ const common=rig.mesh.geometry.getAttribute('skinIndex');
+ const right=new T.Vector3(.23,.25,.30);rig.update({hand,tip,feet,wrists:[hand,right]});
+ assert.notEqual(rig.mesh.geometry.getAttribute('skinIndex'),common);assert.ok(rig.diagnostics().finite);
+ assert.ok(rig.arms[1].hand.b.getWorldPosition(new T.Vector3()).distanceTo(right)<1e-6);
+ rig.update({hand:rig.rear.clone(),tip:rig.rear.clone().add(new T.Vector3(0,.4,1)),feet});assert.equal(rig.mesh.geometry.getAttribute('skinIndex'),common);assert.ok(rig.diagnostics().finite);
 });

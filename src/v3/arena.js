@@ -1,3 +1,4 @@
+import {waitingRoster} from './team-waiting.js';
 import * as T from 'three';
 import {spectatorReaction} from './competition-presentation.js';
 import {buildArenaScoreboards} from './arena-scoreboards.js';
@@ -111,14 +112,14 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     for(const dx of [-.6,.6])box(.025,.01,1.2,ivory,cx+dx,.01,cz);
     for(const dz of [-.6,.6])box(1.2,.01,.025,ivory,cx,.01,cz+dz);
   }
-  for(const side of [-1,1])for(let i=0;i<4;i++){
+  for(const side of [-1,1])for(let i=0;i<3;i++){
     const root=new T.Group();root.name='standing-team-reserve';root.position.set(side*(3.7+i*.70),0,-5.85);scene.add(root);
     const body=new T.Group();root.add(body);
     teammates.push({root,body,arms:[],side,index:i,rosterSlot:i});
   }
   for(const side of [-1,1])for(const coach of [true,false]){
-    const root=new T.Group();root.name=coach?'kneeling-team-coach':'standing-warmup-kendoka';root.position.set(side*(coach?2.9:10),0,coach?-5.3:-2.4);root.rotation.y=coach?0:-side*Math.PI/2;scene.add(root);
-    const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:coach?0:4,rosterSlot:4,coach,practice:!coach});
+    const root=new T.Group();root.name=coach?'kneeling-team-coach':'standing-warmup-kendoka';root.position.set(side*(coach?2.9:7.1),0,coach?-5.3:-.85);root.rotation.y=coach?0:-side*Math.PI/2;scene.add(root);
+    const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:coach?0:4,rosterSlot:4,coach,sideWaiting:!coach});
   }
   let clock=0,pointAge=99,lastPoint=null,winningSide=0,refresh=0;
   return {teammates,update(match,dt,names){
@@ -133,7 +134,10 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     const exchange=(match.player.x+match.ai.x)/2;
     for(const person of teammates){
       const {root,body,arms,side,index}=person;
-      root.visible=person.coach||!match.team||person.rosterSlot<(match.teamSize??5)&&person.rosterSlot!==(Number(match.bout)-1);
+      const roster=waitingRoster(match);
+      if(person.sideWaiting){person.rosterSlot=roster.next;person.armored=true;root.visible=roster.next!==null&&!match.ceremony?.exit;}
+      else if(person.coach)root.visible=true;
+      else{person.rosterSlot=roster.rear[index];person.armored=index===0;root.visible=person.rosterSlot!==undefined;}
       const reaction=side===winningSide?spectatorReaction(pointAge,index):0;
       body.rotation.x=(person.coach?-.018:0)-.025*reaction+Math.sin(clock*.7+index*1.7)*.004;
       const target=Math.atan2(exchange-root.position.x,-root.position.z),delta=target-root.rotation.y;

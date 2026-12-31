@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.7 — Waiting equipment and team handoff
+
+- Keep three rear waiting positions populated in both team sizes; lower their hands, lay down their shinai, and fully equip the competitor nearest each coach.
+- Fully equip the next competitor at each side. Carry the shinai low in the left hand, with the blade slanting downward, instead of projecting a two-handed guard or holding it high.
+- Add a presentation-only exit sequence: stop one step inside the boundary, bow to the opponent, cross out, greet the incoming teammate with the right glove, and enter with distinct actors. Keep the match clock frozen through the existing ceremony.
+- Separate glove skinning only for the single-hand waiting/greeting pose; preserve the existing common two-hand grip during combat.
+- Check five-member waiting layout and isolated inside-line bow/outside-line glove greeting in the browser. Add coverage for rear occupancy, continuous exit placement and bounded greeting targets.
+
+
 ## 정진 v2.1.6 — Team cast and score records
 
 - Stand waiting kendoka farther from the boundary with shinai; place kneeling coaches inside marked squares near the stands. Add compact practice movement for the end waiting slot.

@@ -120,6 +120,9 @@ export function createGameRig(source,{white=false}={}){
     for(let k=0;k<4;k++){ids.push(top[k]?.[0]||0);weights.push((top[k]?.[1]||0)/sum);}
   }
   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  const commonHands=g.getAttribute('skinIndex'),separateHands=commonHands.clone();
+  for(let i=0;i<positions.count;i++){const p=V().fromBufferAttribute(positions,i),arm=p.distanceTo(rear)<=p.distanceTo(front)?arms[0]:arms[1];for(let j=0;j<4;j++)if(commonHands.array[i*4+j]===grip.id)separateHands.array[i*4+j]=arm.hand.id;}
+  const bindGripInverse=new T.Quaternion().setFromUnitVectors(Y,axis).invert();
   const mesh=new T.SkinnedMesh(g,source.material.clone());mesh.add(root);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
   const clothPositions=[],clothUV=[],clothIndices=[],clothBones=[],clothWeights=[],rows=16,segments=72;
   for(let row=0;row<=rows;row++)for(let i=0;i<=segments;i++){
@@ -163,16 +166,17 @@ export function createGameRig(source,{white=false}={}){
     }
     return hand;
   }
-  function update({hand,tip,feet,footRotation=new T.Quaternion(),lowerRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
+  function update({hand,tip,feet,wrists=null,footRotation=new T.Quaternion(),lowerRotation=new T.Quaternion(),headRotation=new T.Quaternion()}){
+    if(g.getAttribute('skinIndex')!==(wrists?separateHands:commonHands))g.setAttribute('skinIndex',wrists?separateHands:commonHands);
     world[0]=new T.Matrix4();setWorld(pelvis,transform(pelvis.p,lowerRotation));setWorld(chest,rest[chest.id]);
     setWorld(head,transform(head.p,headRotation));
     const direction=tip.clone().sub(hand).normalize(),rotation=new T.Quaternion().setFromUnitVectors(Y,direction);
     setWorld(grip,transform(hand,rotation));
     for(let i=0;i<2;i++){
-      const a=arms[i],w=hand.clone().addScaledVector(direction,i*.19),e=solveKendoElbow(a.s,w,a.lengths);
+      const a=arms[i],w=wrists?.[i]??hand.clone().addScaledVector(direction,i*.19),e=solveKendoElbow(a.s,w,a.lengths);
       setWorld(a.upper,transform(a.s,new T.Quaternion().setFromUnitVectors(Y,e.clone().sub(a.s).normalize())));
       setWorld(a.lower,transform(e,new T.Quaternion().setFromUnitVectors(Y,w.clone().sub(e).normalize())));
-      setWorld(a.hand,transform(w,rotation));
+      setWorld(a.hand,transform(w,wrists?rotation.clone().multiply(bindGripInverse):rotation));
       const l=legs[i],ankle=feet[i],knee=l.h.clone().lerp(ankle,.5);knee.z+=.018;
       fit(l.upper,l.h,knee,l.h,l.k);fit(l.lower,knee,ankle,l.k,l.a);setWorld(l.foot,transform(ankle,footRotation));
       // Cloth hangs from the waist; it is not a second stretched shin bone.

@@ -28,7 +28,7 @@ function shinai(){
   const guard=new T.Mesh(new T.CylinderGeometry(.06,.06,.014,14),new T.MeshStandardMaterial({color:'#695335'}));guard.position.y=.21;root.add(guard);
   const cap=new T.Mesh(new T.CylinderGeometry(.017,.017,.045,10),leather);cap.position.y=1.11;root.add(cap);return root;
 }
-export function installBenchAthletes(people,source,officialSource){
+export function installBenchAthletes(people,source,officialSource,configureCloth=()=>{}){
   const clothRig=createGameRig(source),clothGeometry=bake(clothRig.hakama);
   const feetGeometry=subset(source.geometry,tri=>tri.every(p=>p.y<-.87));
   const animated=[];
@@ -37,8 +37,8 @@ export function installBenchAthletes(people,source,officialSource){
     const actorSource=new T.Mesh(identityGeometry(officialSource.geometry,identity),officialSource.material);
     const rig=createOfficialRig(actorSource),model=new T.Group();model.name=person.coach?'kneeling-team-coach':'standing-waiting-kendoka';
     const material=identityMaterial(officialSource.material,identity,{uniform:true,white:person.coach?false:person.side===1});
-    const hand=person.coach?V(-.16,-.055,.27):V(-.02,.13,.18),direction=V(0,.42,.907).normalize();
-    const targets=person.coach?[hand,V(.16,-.055,.27)]:[hand,hand.clone().addScaledVector(direction,.19)];
+    const hand=person.coach?V(-.16,-.055,.27):V(-.20,-.04,.12),direction=V(0,-.70,.714).normalize();
+    const targets=person.coach?[hand,V(.16,-.055,.27)]:[hand,V(.20,-.04,.12)];
     rig.update(targets,[new T.Quaternion(),new T.Quaternion()]);
     if(person.coach){
       model.add(new T.Mesh(bake(rig.mesh,p=>kneelingPoint(p,rig.sole)),material));
@@ -49,22 +49,26 @@ export function installBenchAthletes(people,source,officialSource){
       model.add(new T.Mesh(feetGeometry,source.material));
       model.position.y=-clothRig.sole*1.21*identity.height;
       model.scale.set(1.21*identity.width,1.21*identity.height,1.21*identity.depth);
-      const weapon=shinai();weapon.position.copy(hand);weapon.quaternion.setFromUnitVectors(V(0,1,0),direction);model.add(weapon);
+      const weapon=shinai();weapon.name='laid-down-shinai';weapon.position.set(.48,clothRig.sole+.070,.18);weapon.rotation.x=Math.PI/2;model.add(weapon);
       const lapel=new T.Mesh(new T.PlaneGeometry(.045,.36),new T.MeshStandardMaterial({color:person.side===1?'#bfc1b8':'#0c1b30',roughness:.9,side:T.DoubleSide}));lapel.position.set(.025,.36,.145);lapel.rotation.z=-.30;model.add(lapel);
-      animated.push({person,rig,weapon,hand,direction});
+      const armored=new T.Group();armored.name='fully-equipped-waiting-kendoka';
+      const armorRig=createGameRig(source,{white:person.side===1});configureCloth(armorRig.mesh.material,person.side===1);armored.add(armorRig.mesh);
+      armored.scale.copy(model.scale);armored.position.copy(model.position);
+      const armorWeapon=shinai();armorWeapon.position.copy(hand);armorWeapon.quaternion.setFromUnitVectors(V(0,1,0),direction);armored.add(armorWeapon);const armorGround=weapon.clone();armored.add(armorGround);
+      armorRig.update({hand,tip:hand.clone().addScaledVector(direction,1.13),wrists:[hand,V(.23,-.06,.09)],feet:armorRig.legs.map(l=>l.a.clone())});
+      model.userData.armored=armored;
+      animated.push({person,human:model,armored,weapon,armorWeapon,armorGround});
     }
     if(identity.glasses)addGlasses(model);
-    person.body.clear();person.body.add(model);person.detailed=true;person.identity=identity;
+    person.body.clear();person.body.add(model);if(model.userData.armored)person.body.add(model.userData.armored);person.detailed=true;person.identity=identity;
+    const armored=model.userData.armored;if(armored)armored.visible=!!person.armored;if(!person.coach)model.visible=!person.armored;
     model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
   }
   let refresh=0,time=0;
   return {update(dt){
     time+=dt;refresh+=dt;if(refresh<1/20)return;refresh=0;
-    for(const {person,rig,weapon,hand,direction} of animated){
-      if(!person.root.visible||!person.practice)continue;
-      const angle=Math.sin(time*1.1+person.side)*.13,dir=direction.clone().applyAxisAngle(V(1,0,0),angle),grip=hand.clone();grip.y+=Math.sin(time*1.1+person.side)*.025;
-      rig.update([grip,grip.clone().addScaledVector(dir,.19)],[new T.Quaternion(),new T.Quaternion()]);
-      weapon.position.copy(grip);weapon.quaternion.setFromUnitVectors(V(0,1,0),dir);
+    for(const {person,human,armored,weapon,armorWeapon,armorGround} of animated){
+      human.visible=!person.armored;armored.visible=!!person.armored;weapon.visible=!person.sideWaiting;armorWeapon.visible=!!person.sideWaiting;armorGround.visible=!person.sideWaiting;
     }
   }};
 }

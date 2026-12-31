@@ -1,3 +1,4 @@
+import {handoffPose,exitPresentation} from './team-waiting.js';
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 
 // Outgoing and incoming competitors are separate actor instances.
@@ -23,15 +24,16 @@ export class TeamSubstitution {
     const extras=(c.swapped?c.old:c.next).map((actor,i)=>{
       const sign=i===0?-1:1;
       return {actor,isPlayer:i===0,state:{x:sign*(c.swapped?6.6+progress:7.1),z:c.swapped?-4*progress:-.85,
-        state:'entry',elapsed:c.elapsed,velocity:c.swapped?sign/3:0,depthVelocity:c.swapped?-4/3:0,zone:'men'}};
+        state:'entry',elapsed:c.elapsed,velocity:c.swapped?sign/3:0,depthVelocity:c.swapped?-4/3:0,zone:'men',...handoffPose(i,c.swapped ? .01 : ceremony.elapsed,!c.swapped)}};
     });
     if(c.swapped&&progress>=1){for(const actor of c.old)actor.root.visible=false;this.change=null;}
     return {started,switched,extras};
   }
   entryState(state,index,ceremony){
+    if(this.change&&!this.change.swapped&&ceremony?.exit&&ceremony.elapsed<0)return exitPresentation(state,index,ceremony);
     if(!this.change?.swapped||!ceremony||ceremony.elapsed<0||ceremony.elapsed>=.9)return state;
     const weight=1-smooth(ceremony.elapsed/.9);
-    return {...state,x:state.x+(index===0?-1:1)*1.75*weight,z:state.z-.85*weight};
+    return {...state,teamWaiting:true,teamWaitingWeight:weight,teamGreeting:0,x:state.x+(index===0?-1:1)*1.75*weight,z:state.z-.85*weight};
   }
   reset(){for(const actor of this.reserve)actor.root.visible=false;for(const actor of this.active)actor.root.visible=true;this.change=null;}
 }

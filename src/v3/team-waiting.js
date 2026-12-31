@@ -18,3 +18,10 @@ export function exitPresentation(state,index,ceremony){
  const u=Math.max(0,Math.min(1,(t-walk-.55)/.5)),p=smooth(u),greeting=ceremony.elapsed>=-.25;
  return {...state,x:sign*(5.35+1.25*p),z:0,state:p<1?'entry':'idle',elapsed:t,velocity:sign*1.25*6*u*(1-u)/.5,depthVelocity:0,teamWaiting:true,faceTarget:handoffPose(index,-.25).faceTarget,...(greeting?handoffPose(index,ceremony.elapsed):{})};
 }
+
+export const SIDE_WAITING_X=9.8;
+export const SIDE_WAITING_Z=-1.5;
+export function incomingWaitingState(index,ceremony){
+ const duration=ceremony.exitDuration??1.55,span=Math.max(.5,duration-.20),u=Math.max(0,Math.min(1,(ceremony.elapsed+duration+.65)/span)),p=smooth(u),speed=6*u*(1-u)/span,sign=index===0?-1:1;
+ return {x:sign*(SIDE_WAITING_X+(7.1-SIDE_WAITING_X)*p),z:SIDE_WAITING_Z+(-.85-SIDE_WAITING_Z)*p,velocity:sign*(7.1-SIDE_WAITING_X)*speed,depthVelocity:(-.85-SIDE_WAITING_Z)*speed};
+}

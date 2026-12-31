@@ -11,13 +11,14 @@ test('outgoing actors leave while distinct replacements enter continuously',()=>
   assert.equal(waiting.started,true);assert.equal(waiting.extras[0].actor,next[0]);
   assert.ok(waiting.extras[0].state.z<0,'waiting competitors stay on the far side, rather than closer to the camera');
   assert.equal(substitution.active[0],old[0]);
+  ceremony.elapsed=-.001;const approached=substitution.advance(ceremony,1/60);
   ceremony.elapsed=0;
   const entering=substitution.advance(ceremony,1/60);
   assert.equal(entering.switched,true);assert.equal(substitution.active[0],next[0]);
   assert.equal(entering.extras[0].actor,old[0]);
   const pose=substitution.entryState({x:-5.35,z:0},0,ceremony);
-  assert.ok(Math.abs(pose.x-waiting.extras[0].state.x)<1e-9);
-  assert.equal(pose.z,waiting.extras[0].state.z);
+  assert.ok(Math.abs(pose.x-approached.extras[0].state.x)<1e-9);
+  assert.equal(pose.z,approached.extras[0].state.z);
   assert.equal(old[0].root.visible,true);assert.equal(next[0].root.visible,true);
   for(let i=0;i<190;i++)substitution.advance(ceremony,1/60);
   assert.equal(old[0].root.visible,false);assert.equal(next[0].root.visible,true);

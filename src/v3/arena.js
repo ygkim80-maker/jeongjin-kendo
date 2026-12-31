@@ -1,4 +1,4 @@
-import {waitingRoster} from './team-waiting.js';
+import {waitingRoster,SIDE_WAITING_X,SIDE_WAITING_Z} from './team-waiting.js';
 import * as T from 'three';
 import {spectatorReaction} from './competition-presentation.js';
 import {buildArenaScoreboards} from './arena-scoreboards.js';
@@ -118,7 +118,7 @@ export function buildCompetitionArena(scene,renderer,woodTexture){
     teammates.push({root,body,arms:[],side,index:i,rosterSlot:i});
   }
   for(const side of [-1,1])for(const coach of [true,false]){
-    const root=new T.Group();root.name=coach?'kneeling-team-coach':'standing-warmup-kendoka';root.position.set(side*(coach?2.9:7.1),0,coach?-5.3:-.85);root.rotation.y=coach?0:-side*Math.PI/2;scene.add(root);
+    const root=new T.Group();root.name=coach?'kneeling-team-coach':'standing-warmup-kendoka';root.position.set(side*(coach?2.9:SIDE_WAITING_X),0,coach?-5.3:SIDE_WAITING_Z);root.rotation.y=coach?0:-side*Math.PI/2;scene.add(root);
     const body=new T.Group();root.add(body);teammates.push({root,body,arms:[],side,index:coach?0:4,rosterSlot:4,coach,sideWaiting:!coach});
   }
   let clock=0,pointAge=99,lastPoint=null,winningSide=0,refresh=0;

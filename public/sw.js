@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.7-team-waiting-and-handoff';
+const CACHE='jeongjin-kendo-build-v2.1.8-sideline-waiting-clearance';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.8 — Sideline waiting clearance
+
+- Move both fully equipped sideline competitors to the outer arena ends (x ±9.8, z −1.5).
+- During substitution, approach the existing outside-line greeting position smoothly and stop before greeting. Preserve the inside-line bow and continuous next-player entry.
+- Cover waiting clearance and approach/entry continuity with regression checks.
+
+
 ## 정진 v2.1.7 — Waiting equipment and team handoff
 
 - Keep three rear waiting positions populated in both team sizes; lower their hands, lay down their shinai, and fully equip the competitor nearest each coach.

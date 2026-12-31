@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {waitingRoster,handoffPose,exitPresentation} from '../src/v3/team-waiting.js';
+import {waitingRoster,handoffPose,exitPresentation,incomingWaitingState,SIDE_WAITING_X} from '../src/v3/team-waiting.js';
 test('three rear waiting places remain populated for three and five member teams',()=>{
  for(const teamSize of [3,5])for(let bout=1;bout<=teamSize;bout++){
  const p=waitingRoster({team:true,teamSize,bout});assert.equal(p.rear.length,3);assert.equal(new Set(p.rear).size,3);assert.ok(!p.rear.includes(bout-1));assert.ok(!p.rear.includes(p.next));
@@ -16,4 +16,11 @@ test('outgoing competitors bow inside the line before crossing to the glove gree
 });
 test('glove greeting is bounded and both athletes target the same outside point',()=>{
  const a=handoffPose(0,-.12),b=handoffPose(0,-.12,true);assert.deepEqual(a.greetingTarget,b.greetingTarget);assert.ok(a.teamGreeting>0&&a.teamGreeting<=1);assert.equal(handoffPose(0,0).teamGreeting,0);assert.ok(Math.abs(a.greetingTarget.x)>6.6);
+});
+
+test('sideline players wait near the arena ends and approach the outside greeting continuously',()=>{
+ const c={exitDuration:3,elapsed:-3.65};let last=null;
+ for(let e=-3.65;e<0;e+=.01){c.elapsed=e;const p=incomingWaitingState(0,c);if(last)assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<.03);last=p;}
+ c.elapsed=-3.65;assert.equal(incomingWaitingState(0,c).x,-SIDE_WAITING_X);assert.ok(SIDE_WAITING_X>9);
+ c.elapsed=-.25;assert.equal(incomingWaitingState(0,c).x,-7.1);assert.equal(incomingWaitingState(0,c).z,-.85);
 });

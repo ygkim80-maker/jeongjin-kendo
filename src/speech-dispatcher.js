@@ -1,5 +1,5 @@
-// Retain each utterance until completion. Fighter calls never cancel one another.
-export function createSpeechDispatcher(synth,{schedule=setTimeout,unschedule=clearTimeout,maxPending=6}={}){
+// TTS is one channel: never replay an earlier technique during a later attack.
+export function createSpeechDispatcher(synth,{schedule=setTimeout,unschedule=clearTimeout}={}){
  let active=null,pending=[],startTimer=null,watchdog=null;
  function clearWatch(){if(watchdog!==null)unschedule(watchdog);watchdog=null;}
  function pump(){
@@ -22,8 +22,14 @@ export function createSpeechDispatcher(synth,{schedule=setTimeout,unschedule=cle
     if(hadActive)synth.cancel();
     pending.push({utterance,role});startTimer=schedule(pump,hadActive?40:0);return;
    }
-   if(pending.length>=maxPending)pending.shift();pending.push({utterance,role});
-   if(!active&&startTimer===null)pump();
+   // Referee wins, then the controlled blue fighter. No delayed opponent queue.
+   if(active?.role==='referee'||pending.some(item=>item.role==='referee'))return;
+   if(role==='fighter-white'&&(active?.role==='fighter-blue'||pending.some(item=>item.role==='fighter-blue')))return;
+   const hadActive=active!==null;
+   active=null;clearWatch();if(startTimer!==null)unschedule(startTimer);startTimer=null;
+   if(hadActive)synth.cancel();
+   pending=[{utterance,role}];
+   startTimer=schedule(pump,hadActive?40:0);
   },stop,
   get pendingCount(){return pending.length;},get activeRole(){return active?.role??null;}
  };

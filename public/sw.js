@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.15-reliable-sustained-kiai';
+const CACHE='jeongjin-kendo-build-v2.1.16-attack-synced-kiai';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.16 — Attack-synced kiai
+
+- Remove fighter FIFO speech, which could play a previous waist call during a later head attack. Coalesce rapid requests to the current technique and replace obsolete fighter utterances with a short cancellation handoff.
+- Preserve referee priority. With the single-channel browser speech engine, prioritize the controlled blue fighter over conflicting opponent calls rather than queueing delayed opponent kiai.
+- Add waist-to-head and before-onset replacement regression cases.
+
+
 ## 정진 v2.1.15 — Reliable sustained kiai
 
 - Stop cancelling every utterance on every swing. Retain and serialize fighter calls; only referee calls preempt, and stale cancelled callbacks cannot stop a new call. Clear pending speech on mute and recover a stalled utterance with a bounded watchdog.

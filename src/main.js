@@ -1,5 +1,6 @@
 import './style.css';
-import {voiceProfile} from './voice-profiles.js';
+import {voiceProfile,fighterKiai} from './voice-profiles.js';
+import {createSpeechDispatcher} from './speech-dispatcher.js';
 import './intro-training.css';
 import './mobile-controls.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
@@ -9,14 +10,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.14-team-voice-and-greeting-clearance')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.14-team-voice-and-greeting-clearance');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.15-reliable-sustained-kiai')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.15-reliable-sustained-kiai');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.14-team-voice-and-greeting-clearance',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.15-reliable-sustained-kiai',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.14';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.15';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -51,15 +52,17 @@ function sound(kind){
     const osc=context.createOscillator();osc.type='sine';osc.frequency.setValueAtTime(kind==='start'?390:180,t);osc.frequency.exponentialRampToValueAtTime(kind==='start'?590:65,t+.1);osc.connect(g);g.gain.linearRampToValueAtTime(.04,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);osc.start(t);osc.stop(t+.16);osc.onended=()=>{osc.disconnect();g.disconnect();};
   }
 }
-function loadVoices(){if('speechSynthesis' in window)koreanVoices=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));}
+const speechDispatcher='speechSynthesis' in window?createSpeechDispatcher(window.speechSynthesis):null;
+function loadVoices(){if('speechSynthesis' in window){const available=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));if(available.length)koreanVoices=available;}}
 loadVoices();if('speechSynthesis' in window)window.speechSynthesis.addEventListener?.('voiceschanged',loadVoices);
 function voice(text,role='referee'){
   if(muted||!('speechSynthesis' in window))return;
+  loadVoices();
   const profile=voiceProfile(koreanVoices,role);
   if(role.startsWith('fighter')&&!profile.identifiedMale)return;
-  const utterance=new SpeechSynthesisUtterance(role==='referee'?String(text).replace(/[.!?。！]+$/u,'')+'!':text);
+  const utterance=new SpeechSynthesisUtterance(role==='referee'?String(text).replace(/[.!?。！]+$/u,'')+'!':fighterKiai(text));
   Object.assign(utterance,{lang:'ko-KR',volume:profile.volume,voice:profile.voice,rate:profile.rate,pitch:profile.pitch});
-  window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+  speechDispatcher.enqueue(utterance,role);
 }
 function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),40);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
@@ -179,7 +182,7 @@ $('start').onclick=()=>start(false);$('practice').onclick=()=>start(true);
 // setPaused() intentionally ignored finished matches, leaving "대련 종료" inert.
 $('pause').onclick=()=>{if(match.finished){returnToIntro();return;}setPaused(!paused);};
 $('resume').onclick=()=>setPaused(false);$('restart').onclick=()=>start(match.practice);$('highlight').onclick=()=>{if(lastPoint&&dojo){dojo.highlight(lastPoint);$('highlight').textContent='슬로 재생 중';setTimeout(()=>{$('highlight').textContent='마지막 유효격자 다시 보기';},3300);}};
-$('sound').onclick=()=>{muted=!muted;unlock();$('sound').textContent=muted?'소리 꺼짐':'소리 켜짐';$('sound').setAttribute('aria-pressed',String(!muted));};
+$('sound').onclick=()=>{muted=!muted;if(muted){clearTimeout(refereeTimer);speechDispatcher?.stop();}unlock();$('sound').textContent=muted?'소리 꺼짐':'소리 켜짐';$('sound').setAttribute('aria-pressed',String(!muted));};
 $('camera').onclick=()=>{if(dojo)dojo.view=(dojo.view+1)%4;};
 $('difficulty').onchange=()=>{match.level=Number($('difficulty').value);if(started)verdict('맞수의 수준을 바꿨습니다.','다음 공격부터 새 수준에 맞춰 대응합니다.');};
 let wasPaused=false;

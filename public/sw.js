@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.14-team-voice-and-greeting-clearance';
+const CACHE='jeongjin-kendo-build-v2.1.15-reliable-sustained-kiai';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

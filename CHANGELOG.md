@@ -1,5 +1,13 @@
 # Release history
 
+## 정진 v2.1.15 — Reliable sustained kiai
+
+- Stop cancelling every utterance on every swing. Retain and serialize fighter calls; only referee calls preempt, and stale cancelled callbacks cannot stop a new call. Clear pending speech on mute and recover a stalled utterance with a bounded watchdog.
+- Refresh available voices at call time without discarding a previously loaded voice list during a transient empty response.
+- Use sustained kiai vowel spellings for head/wrist/waist calls and preserve separate team timbres at less rushed rates. Default speech engines still cannot guarantee an expressive shout.
+- Add queue ordering, referee priority, mute, stale-callback and kiai-label regressions.
+
+
 ## 정진 v2.1.14 — Team voice selection and greeting clearance
 
 - Remove the explicit female-priority fighter voice selection. Route swing events separately for blue/white; choose distinct identified Korean male voices when available, with different low pitch/tempo profiles when only one exists. Skip fighter TTS if no male voice is identified instead of falling back to a female default; strike effects remain available.

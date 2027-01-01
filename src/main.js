@@ -8,14 +8,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.12-waiting-arms-and-face-sculpt')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.12-waiting-arms-and-face-sculpt');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.13-brisk-referee-calls')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.13-brisk-referee-calls');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.12-waiting-arms-and-face-sculpt',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.13-brisk-referee-calls',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.12';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.13';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -59,15 +59,15 @@ function speechVoice(role){
 }
 function voice(text,role='referee'){
   if(muted||!('speechSynthesis' in window))return;
-  const utterance=new SpeechSynthesisUtterance(text);utterance.lang='ko-KR';utterance.volume=1;utterance.voice=speechVoice(role);
+  const utterance=new SpeechSynthesisUtterance(role==='referee'?String(text).replace(/[.!?。！]+$/u,'')+'!':text);utterance.lang='ko-KR';utterance.volume=1;utterance.voice=speechVoice(role);
   if(role==='fighter'){utterance.rate=1.5;utterance.pitch=1.25;}
   // 심판은 낮게 끌지 않고, 중저음의 짧고 강한 명령으로 외친다.
-  else{utterance.rate=1.05;utterance.pitch=.55;}
+  else{utterance.rate=1.55;utterance.pitch=.95;}
   // 판정은 선수 기합을 즉시 끊고 들어가야 한 박자 늦지 않는다.
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
-function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),80);}
+function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),40);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
 function readSettings(){try{return JSON.parse(localStorage.getItem('jeongjin-settings')||'{}');}catch{return {};}}
 function saveSettings(){

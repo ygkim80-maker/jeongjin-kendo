@@ -1,5 +1,11 @@
 # Release history
 
+## 정진 v2.1.13 — Brisk referee calls
+
+- Remove the excessively low 0.55 referee pitch; use 0.95 pitch, 1.55 speech rate and maximum speech volume for shorter, clearer calls.
+- Use a short exclamatory call and reduce the scoring-call delay from 80 to 40 ms. Preserve fighter kiai and existing mute behavior. Browser voice timbre and expressive shouting still depend on the installed speech engine.
+
+
 ## 정진 v2.1.12 — Waiting arm poses and facial sculpt correction
 
 - Give both navy/white uncovered waiting athletes explicit close-to-body elbows and relaxed wrists. Pose kneeling coaches with flatter palms over their thighs; restrict the kneeling leg bake to original leg vertices so hand vertices are not folded as legs.

@@ -1,4 +1,5 @@
 import './style.css';
+import {voiceProfile} from './voice-profiles.js';
 import './intro-training.css';
 import './mobile-controls.css';
 import {Match,NAMES,clamp,TIMING} from './engine.js';
@@ -8,14 +9,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.13-brisk-referee-calls')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.13-brisk-referee-calls');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.14-team-voice-and-greeting-clearance')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.14-team-voice-and-greeting-clearance');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.13-brisk-referee-calls',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.14-team-voice-and-greeting-clearance',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.13';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.14';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -52,20 +53,13 @@ function sound(kind){
 }
 function loadVoices(){if('speechSynthesis' in window)koreanVoices=window.speechSynthesis.getVoices().filter(v=>v.lang?.toLowerCase().startsWith('ko'));}
 loadVoices();if('speechSynthesis' in window)window.speechSynthesis.addEventListener?.('voiceschanged',loadVoices);
-function speechVoice(role){
-  const referee=koreanVoices.find(v=>/injoon|hyunsu|민준|남성|(?:^|[^a-z])male(?:$|[^a-z])/i.test(v.name))||koreanVoices[0]||null;
-  if(role==='referee')return referee;
-  return koreanVoices.find(v=>v!==referee&&/female|sunhi|sora|heami|유미|여성/i.test(v.name))||koreanVoices.find(v=>v!==referee)||referee;
-}
 function voice(text,role='referee'){
   if(muted||!('speechSynthesis' in window))return;
-  const utterance=new SpeechSynthesisUtterance(role==='referee'?String(text).replace(/[.!?。！]+$/u,'')+'!':text);utterance.lang='ko-KR';utterance.volume=1;utterance.voice=speechVoice(role);
-  if(role==='fighter'){utterance.rate=1.5;utterance.pitch=1.25;}
-  // 심판은 낮게 끌지 않고, 중저음의 짧고 강한 명령으로 외친다.
-  else{utterance.rate=1.55;utterance.pitch=.95;}
-  // 판정은 선수 기합을 즉시 끊고 들어가야 한 박자 늦지 않는다.
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  const profile=voiceProfile(koreanVoices,role);
+  if(role.startsWith('fighter')&&!profile.identifiedMale)return;
+  const utterance=new SpeechSynthesisUtterance(role==='referee'?String(text).replace(/[.!?。！]+$/u,'')+'!':text);
+  Object.assign(utterance,{lang:'ko-KR',volume:profile.volume,voice:profile.voice,rate:profile.rate,pitch:profile.pitch});
+  window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
 }
 function judgeCall(text){clearTimeout(refereeTimer);refereeTimer=setTimeout(()=>voice(text,'referee'),40);}
 function clearInput(){held.clear();pressedCodes.clear();pointers.clear();pressStarted.clear();tapUntil.clear();buffer=null;document.querySelectorAll('.controls .active').forEach(b=>b.classList.remove('active'));}
@@ -126,7 +120,7 @@ function events(){for(const e of match.drain()){
   if(e.type==='parried'){sound('block');verdict(e.active?'상대가 타격을 받아냈습니다.':'상대가 죽도를 받아냈습니다.','세메로 방어를 흔들거나 상대가 공격할 때 빈틈을 노리세요.');cue('막혔습니다 · 중심을 먼저',.8);}
   if(e.type==='contact'){sound('block');verdict('타격은 닿았지만 유효타가 아닙니다.',e.reason||'기합·잔심·중심이 갖춰진 기회를 만드세요.');cue('타격 · 유효격자 아님',.9);}
   if(e.type==='block'){sound('block');verdict(e.counterReady?'머리를 받아냈습니다. 허리로 연결하세요.':e.perfect?'정확한 순간에 받아냈습니다.':'방어 성공. 이제 반격하세요.',e.counterReady?'A를 누르면 받은 자세에서 바로 받아허리로 이어집니다.':`방어를 풀고 ${e.perfect?'여유 있게':'빠르게'} 타격하면 빈틈을 노릴 수 있습니다.`);cue(e.counterReady?'머리 방어 성공 · 받아허리 A':'방어 성공 · 반격의 기회',.9);}
-  if(e.type==='swing'){sound('swing');voice(NAMES[e.zone]||'머리','fighter');}
+  if(e.type==='swing'){sound('swing');voice(NAMES[e.zone]||'머리',e.player===false?'fighter-white':'fighter-blue');}
   if(e.type==='point'){
     lastPoint={player:e.player,zone:e.zone,startX:e.startX,opponentX:e.opponentX,counter:!!e.counter,contactDepth:e.contactDepth,opponentDepth:e.opponentDepth,wristTarget:e.wristTarget};sound('point');judgeCall(REFEREE_CALL[e.zone]||'득점');dojo.impact(e.player,e.zone);if(reduced)dojo.shake=0;hitPause=reduced?0:.035;pointUntil=match.clock+1.8;cueUntil=0;
     const technique=e.counter?'받아허리':NAMES[e.zone];

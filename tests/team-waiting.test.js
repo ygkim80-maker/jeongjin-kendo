@@ -22,7 +22,7 @@ test('sideline players wait near the arena ends and approach the outside greetin
  const c={exitDuration:3,elapsed:-3.65};let last=null;
  for(let e=-3.65;e<0;e+=.01){c.elapsed=e;const p=incomingWaitingState(0,c);if(last)assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<.03);last=p;}
  c.elapsed=-3.65;assert.equal(incomingWaitingState(0,c).x,-SIDE_WAITING_X);assert.ok(SIDE_WAITING_X>9);
- c.elapsed=-.25;assert.equal(incomingWaitingState(0,c).x,-7.1);assert.equal(incomingWaitingState(0,c).z,-.85);
+ c.elapsed=-.25;assert.equal(incomingWaitingState(0,c).x,-7.6);assert.ok(Math.abs(incomingWaitingState(0,c).z+.35)<1e-9);
 });
 
 test('retreat carries shinai beside waist above the floor and keeps facing the opponent',()=>{
@@ -32,3 +32,9 @@ test('retreat carries shinai beside waist above the floor and keeps facing the o
 });
 
 test('anatomical left carries the shinai and the opposite arm greets',()=>{assert.ok(WAITING_HAND[0]>0);assert.equal(CARRY_ARM,1);assert.equal(GREETING_ARM,0);});
+
+test('teammates keep torso clearance while both right gloves share the greeting target',()=>{
+ const outgoing=handoffPose(0,-.12),incoming=handoffPose(0,-.12,true);
+ assert.ok(Math.hypot(outgoing.faceTarget.x-incoming.faceTarget.x,outgoing.faceTarget.z-incoming.faceTarget.z)>1.0);
+ assert.deepEqual(outgoing.greetingTarget,incoming.greetingTarget);
+});

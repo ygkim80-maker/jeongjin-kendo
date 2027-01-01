@@ -5,7 +5,7 @@ export function waitingRoster(match){
  while(rear.length<3)rear.push(size+rear.length);return {next,rear:rear.slice(0,3)};
 }
 export function handoffPose(index,elapsed,incoming=false){
- const sign=index===0?-1:1,old={x:sign*6.6,z:0},next={x:sign*7.1,z:-.85};
+ const sign=index===0?-1:1,old={x:sign*6.6,z:0},next={x:sign*7.6,z:-.35};
  const t=Math.max(0,Math.min(1,(elapsed+.25)/.10)),release=Math.max(0,Math.min(1,-elapsed/.05));
  return {teamWaiting:true,teamGreeting:Math.sin(t*Math.PI/2)*release,greetingTarget:{x:(old.x+next.x)/2,z:(old.z+next.z)/2},faceTarget:incoming?old:next};
 }
@@ -23,7 +23,7 @@ export const SIDE_WAITING_X=9.8;
 export const SIDE_WAITING_Z=-1.5;
 export function incomingWaitingState(index,ceremony){
  const duration=ceremony.exitDuration??1.55,span=Math.max(.5,duration-.20),u=Math.max(0,Math.min(1,(ceremony.elapsed+duration+.65)/span)),p=smooth(u),speed=6*u*(1-u)/span,sign=index===0?-1:1;
- return {x:sign*(SIDE_WAITING_X+(7.1-SIDE_WAITING_X)*p),z:SIDE_WAITING_Z+(-.85-SIDE_WAITING_Z)*p,velocity:sign*(7.1-SIDE_WAITING_X)*speed,depthVelocity:(-.85-SIDE_WAITING_Z)*speed};
+ return {x:sign*(SIDE_WAITING_X+(7.6-SIDE_WAITING_X)*p),z:SIDE_WAITING_Z+(-.35-SIDE_WAITING_Z)*p,velocity:sign*(7.1-SIDE_WAITING_X)*speed,depthVelocity:(-.85-SIDE_WAITING_Z)*speed};
 }
 
 // Waist-height sageto: the blade runs beside/behind the body, not toward the floor.

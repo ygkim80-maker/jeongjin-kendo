@@ -1,5 +1,13 @@
 # Release history
 
+## 정진 v2.1.14 — Team voice selection and greeting clearance
+
+- Remove the explicit female-priority fighter voice selection. Route swing events separately for blue/white; choose distinct identified Korean male voices when available, with different low pitch/tempo profiles when only one exists. Skip fighter TTS if no male voice is identified instead of falling back to a female default; strike effects remain available.
+- New Sound voice creation was attempted after user approval but was blocked by Sound content policy. No fixed generated kiai files are included.
+- Widen outside-line teammate separation and reduce depth overlap. Both right gloves retain the shared greeting target; preserve the left-hand carry and continuous entry.
+- Existing sculpted head assets remain in use; complete head/texture replacement is outstanding.
+
+
 ## 정진 v2.1.13 — Brisk referee calls
 
 - Remove the excessively low 0.55 referee pitch; use 0.95 pitch, 1.55 speech rate and maximum speech volume for shorter, clearer calls.

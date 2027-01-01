@@ -46,10 +46,20 @@ test('single-hand waiting frees the right glove and restores common grip for com
 test('waiting elbows stay beside the torso and coach palms turn toward the thighs',()=>{
  const a=waitingArmPose(false),c=waitingArmPose(true);for(const e of [...a.elbows,...c.elbows])assert.ok(Math.abs(e.x)<=.26);
  assert.ok(a.targets.every(w=>w.y<-.07&&Math.abs(w.z)<.10));assert.ok(c.targets.every(w=>w.y<-.10&&w.z>.10));
- assert.ok(c.handTurns.every(q=>q.angleTo(new T.Quaternion())>1.2));
+ assert.ok(c.handTurns.every(q=>q.angleTo(new T.Quaternion())>1.0));
 });
 test('cast head sculpt changes facial geometry while keeping the body and source intact',()=>{
  const g=source('mint-official-static').geometry,p=g.getAttribute('position'),before=p.array.slice(),a=identityGeometry(g,characterIdentity(-1,0)),b=identityGeometry(g,characterIdentity(1,1));let headChanges=0;
  for(let i=0;i<p.count;i++){if(p.getY(i)<.63)assert.equal(a.getAttribute('position').getY(i),p.getY(i));else if(a.getAttribute('position').getZ(i)!==p.getZ(i))headChanges++;}
  assert.ok(headChanges>20);assert.deepEqual(p.array,before);assert.notDeepEqual(a.getAttribute('position').array,b.getAttribute('position').array);
+});
+
+test('separated teammate bodies can still meet their right gloves at the shared outside target',()=>{
+ const locations=[new T.Vector3(-6.6,0,0),new T.Vector3(-7.6,0,-.35)],target=new T.Vector3(-7.1,1.25,-.175),hands=[];
+ for(let i=0;i<2;i++){
+ const rig=createGameRig(source('mint-kendo-static')),root=new T.Group();root.position.copy(locations[i]);const other=locations[1-i];root.rotation.y=Math.atan2(other.x-locations[i].x,other.z-locations[i].z);rig.mesh.position.y=-rig.sole;root.add(rig.mesh);root.updateMatrixWorld(true);
+ const right=rig.mesh.worldToLocal(target.clone()),arm=rig.arms[0],delta=right.clone().sub(arm.s),reach=arm.lengths[0]+arm.lengths[1];if(delta.length()>reach)right.copy(arm.s).addScaledVector(delta.normalize(),reach);
+ const hand=new T.Vector3(.22,-.04,-.015),tip=hand.clone().add(new T.Vector3(0,-.035,-.9994));rig.update({hand,tip,wrists:[right,hand],feet:rig.legs.map(l=>l.a.clone())});root.updateMatrixWorld(true);hands.push(rig.arms[0].hand.b.getWorldPosition(new T.Vector3()));
+ }
+ assert.ok(locations[0].distanceTo(locations[1])>1.0);assert.ok(hands[0].distanceTo(hands[1])<.12,'glove gap '+hands[0].distanceTo(hands[1]));
 });

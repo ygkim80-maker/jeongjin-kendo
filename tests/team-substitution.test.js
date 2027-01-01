@@ -18,7 +18,7 @@ test('outgoing actors leave while distinct replacements enter continuously',()=>
   assert.equal(entering.extras[0].actor,old[0]);
   const pose=substitution.entryState({x:-5.35,z:0},0,ceremony);
   assert.ok(Math.abs(pose.x-approached.extras[0].state.x)<1e-9);
-  assert.equal(pose.z,approached.extras[0].state.z);
+  assert.ok(Math.abs(pose.z-approached.extras[0].state.z)<1e-9);
   assert.equal(old[0].root.visible,true);assert.equal(next[0].root.visible,true);
   for(let i=0;i<190;i++)substitution.advance(ceremony,1/60);
   assert.equal(old[0].root.visible,false);assert.equal(next[0].root.visible,true);

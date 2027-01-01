@@ -23,7 +23,7 @@ export class TeamSubstitution {
     const progress=Math.min(1,c.elapsed/3);
     const extras=(c.swapped?c.old:c.next).map((actor,i)=>{
       const sign=i===0?-1:1;
-      return {actor,isPlayer:i===0,state:{x:sign*(c.swapped?6.6+progress:7.1),z:c.swapped?-4*progress:-.85,
+      return {actor,isPlayer:i===0,state:{x:sign*(c.swapped?6.6+progress:7.6),z:c.swapped?-4*progress:-.35,
         state:'entry',elapsed:c.elapsed,velocity:c.swapped?sign/3:0,depthVelocity:c.swapped?-4/3:0,zone:'men',...(!c.swapped?incomingWaitingState(i,ceremony):{}),...handoffPose(i,c.swapped ? .01 : ceremony.elapsed,!c.swapped),...(c.swapped?{faceTarget:{x:sign*8.6,z:-8},teamGreeting:0}:{})}};
     });
     if(c.swapped&&progress>=1){for(const actor of c.old)actor.root.visible=false;this.change=null;}
@@ -34,7 +34,7 @@ export class TeamSubstitution {
     const carry=ceremony&&ceremony.elapsed>=0&&ceremony.elapsed<3.10?{teamWaiting:true,teamWaitingWeight:1-smooth((ceremony.elapsed-2.55)/.55),teamGreeting:0}:{};
     if(!this.change?.swapped||!ceremony||ceremony.elapsed<0||ceremony.elapsed>=.9)return {...state,...carry};
     const weight=1-smooth(ceremony.elapsed/.9);
-    return {...state,...carry,x:state.x+(index===0?-1:1)*1.75*weight,z:state.z-.85*weight};
+    return {...state,...carry,x:state.x+(index===0?-1:1)*2.25*weight,z:state.z-.35*weight};
   }
   reset(){for(const actor of this.reserve)actor.root.visible=false;for(const actor of this.active)actor.root.visible=true;this.change=null;}
 }

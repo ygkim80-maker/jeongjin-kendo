@@ -24,7 +24,7 @@ export class TeamSubstitution {
     const extras=(c.swapped?c.old:c.next).map((actor,i)=>{
       const sign=i===0?-1:1;
       return {actor,isPlayer:i===0,state:{x:sign*(c.swapped?6.6+progress:7.1),z:c.swapped?-4*progress:-.85,
-        state:'entry',elapsed:c.elapsed,velocity:c.swapped?sign/3:0,depthVelocity:c.swapped?-4/3:0,zone:'men',...(!c.swapped?incomingWaitingState(i,ceremony):{}),...handoffPose(i,c.swapped ? .01 : ceremony.elapsed,!c.swapped)}};
+        state:'entry',elapsed:c.elapsed,velocity:c.swapped?sign/3:0,depthVelocity:c.swapped?-4/3:0,zone:'men',...(!c.swapped?incomingWaitingState(i,ceremony):{}),...handoffPose(i,c.swapped ? .01 : ceremony.elapsed,!c.swapped),...(c.swapped?{faceTarget:{x:sign*8.6,z:-8},teamGreeting:0}:{})}};
     });
     if(c.swapped&&progress>=1){for(const actor of c.old)actor.root.visible=false;this.change=null;}
     return {started,switched,extras};

@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.10-anatomical-left-carry';
+const CACHE='jeongjin-kendo-build-v2.1.11-continuous-outgoing-heading';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

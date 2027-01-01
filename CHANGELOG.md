@@ -1,5 +1,11 @@
 # Release history
 
+## 정진 v2.1.11 — Continuous outgoing heading
+
+- Stop tracking the stationary teammate greeting target after the handoff. Face an exit goal beyond the outgoing route so passing the former target cannot cause a reverse turn.
+- Preserve the left-hand carry, outside-line greeting and existing exit/entry positions. Add full-route heading regression coverage.
+
+
 ## 정진 v2.1.10 — Anatomical left-hand carry
 
 - Correct the model-facing convention: +Z forward means the +X glove is anatomical left. Carry with arm 1 and greet with arm 0.

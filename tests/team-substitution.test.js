@@ -46,3 +46,13 @@ test('initial entry and bow keep the left-hand carry until drawing the shinai',(
  const draw=s.entryState({x:-2.65,z:0},0,{elapsed:2.8});assert.ok(draw.teamWaitingWeight>0&&draw.teamWaitingWeight<1);
  assert.equal(s.entryState({x:-2.65,z:0},0,null).teamWaiting,undefined);
 });
+
+test('outgoing actors keep facing ahead instead of turning back after passing the teammate',()=>{
+ const s=new TeamSubstitution([actor('a'),actor('b')],[actor('c'),actor('d')]),c={exit:[{},{}],elapsed:-.1};s.advance(c,0);c.elapsed=0;
+ const headings=[null,null];
+ for(let n=0;n<179;n++)for(const {state:p,isPlayer} of s.advance(c,1/60).extras){
+  const dx=p.faceTarget.x-p.x,dz=p.faceTarget.z-p.z,index=isPlayer?0:1;
+  assert.ok(dx*p.velocity+dz*p.depthVelocity>0,'exit target must remain ahead of travel');
+  const angle=Math.atan2(dx,dz);if(headings[index]!==null)assert.ok(Math.abs(angle-headings[index])<1e-6,'no second turn during exit');headings[index]=angle;
+ }
+});

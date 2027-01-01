@@ -8,14 +8,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.11-continuous-outgoing-heading')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.11-continuous-outgoing-heading');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.12-waiting-arms-and-face-sculpt')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.12-waiting-arms-and-face-sculpt');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.11-continuous-outgoing-heading',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.12-waiting-arms-and-face-sculpt',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.11';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.12';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');

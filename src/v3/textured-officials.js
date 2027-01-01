@@ -33,11 +33,11 @@ export async function installTexturedOfficials(dojo){
         float badge=(1.0-smoothstep(.085,.105,abs(p.x)))*smoothstep(.12,.15,p.y)*(1.0-smoothstep(.28,.31,p.y))*front;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.72,.68),badge);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.025,.043),tie);
-        float hair=smoothstep(.78,.85,p.y)*(1.0-smoothstep(.055,.13,p.z));
+        float hair=smoothstep(.89,.92,p.y);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${i===2?'1.25':i===0?'.58':'.78'},hair*.65);
         ${i===2?'float hairLuma=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hairLuma*.95,hairLuma,hairLuma*.98),hair*.82);':''}
         float head=smoothstep(.63,.68,p.y);float luma=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-        diffuseColor.rgb=mix(diffuseColor.rgb,${identity.gray?'vec3(.24,.25,.25)':'vec3(.025,.026,.03)'},head*(1.0-smoothstep(.17,.31,luma))*.85);
+        diffuseColor.rgb=mix(diffuseColor.rgb,${identity.gray?'vec3(.24,.25,.25)':'vec3(.025,.026,.03)'},head*max(smoothstep(.89,.92,p.y),smoothstep(.10,.14,abs(p.x))*(1.0-smoothstep(.04,.12,p.z))*smoothstep(.79,.86,p.y))*.85);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(${identity.tint.join(',')}),head);
       `);
     };

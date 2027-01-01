@@ -1,5 +1,13 @@
 # Release history
 
+## 정진 v2.1.12 — Waiting arm poses and facial sculpt correction
+
+- Give both navy/white uncovered waiting athletes explicit close-to-body elbows and relaxed wrists. Pose kneeling coaches with flatter palms over their thighs; restrict the kneeling leg bake to original leg vertices so hand vertices are not folded as legs.
+- Keep referee flag animation on its existing solver; optional waiting-pose elbow/hand controls apply only to the waiting cast.
+- Correct facial depth thresholds to the measured source mesh front (around z 0.05, rather than 0.13). Adjust nose/brow/eye/jaw shapes across the existing fictional Korean/Japanese cast and keep hair recoloring off the face. These remain sculpts of the existing asset, not newly scanned heads.
+- Inspect both team colors and a face closeup in an isolated browser view. Add regression coverage for waiting elbows/palms, real head-vertex changes and source/body preservation.
+
+
 ## 정진 v2.1.11 — Continuous outgoing heading
 
 - Stop tracking the stationary teammate greeting target after the handoff. Face an exit goal beyond the outgoing route so passing the former target cannot cause a reverse turn.

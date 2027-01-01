@@ -1,3 +1,4 @@
+import {waitingArmPose} from './waiting-arm-pose.js';
 import {WAITING_HAND,WAITING_BLADE} from './team-waiting.js';
 import * as T from 'three';
 import {createGameRig} from './game-rig.js';
@@ -12,7 +13,7 @@ function subset(geometry,keep){
 }
 function bake(mesh,transform=p=>p){
   const g=mesh.geometry.clone(),p=g.getAttribute('position'),v=new T.Vector3();
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);mesh.applyBoneTransform(i,v);transform(v);p.setXYZ(i,v.x,v.y,v.z);}
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);mesh.applyBoneTransform(i,v);transform(v,i);p.setXYZ(i,v.x,v.y,v.z);}
   g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();
   const result=g.index?g.toNonIndexed():g;result.computeBoundingBox();result.computeBoundingSphere();return result;
 }
@@ -39,10 +40,10 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
     const rig=createOfficialRig(actorSource),model=new T.Group();model.name=person.coach?'kneeling-team-coach':'standing-waiting-kendoka';
     const material=identityMaterial(officialSource.material,identity,{uniform:true,white:person.coach?false:person.side===1});
     const hand=person.coach?V(-.16,-.055,.27):V(...WAITING_HAND),direction=V(...WAITING_BLADE).normalize();
-    const targets=person.coach?[hand,V(.16,-.055,.27)]:[V(-.23,-.14,.04),V(.23,-.14,.04)];
-    rig.update(targets,[new T.Quaternion(),new T.Quaternion()]);
+    const pose=waitingArmPose(!!person.coach);
+    rig.update(pose.targets,[new T.Quaternion(),new T.Quaternion()],undefined,pose);
     if(person.coach){
-      model.add(new T.Mesh(bake(rig.mesh,p=>kneelingPoint(p,rig.sole)),material));
+      model.add(new T.Mesh(bake(rig.mesh,(p,i)=>rig.mesh.geometry.getAttribute('position').getY(i)<-.20?kneelingPoint(p,rig.sole):p),material));
       model.position.y=.49*1.13;model.scale.set(1.13*identity.width,1.13,1.13*identity.depth);
     }else{
       const upper=subset(rig.mesh.geometry,tri=>tri.some(p=>p.y>-.13));rig.mesh.geometry=upper;rig.mesh.material=material;model.add(rig.mesh);

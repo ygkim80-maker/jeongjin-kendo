@@ -1,3 +1,5 @@
+import {waitingArmPose} from '../src/v3/waiting-arm-pose.js';
+import {identityGeometry,characterIdentity} from '../src/v3/character-identities.js';
 import {createGameRig} from '../src/v3/game-rig.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,4 +41,15 @@ test('single-hand waiting frees the right glove and restores common grip for com
  assert.notEqual(rig.mesh.geometry.getAttribute('skinIndex'),common);assert.ok(rig.diagnostics().finite);
  assert.ok(rig.arms[1].hand.b.getWorldPosition(new T.Vector3()).distanceTo(right)<1e-6);
  rig.update({hand:rig.rear.clone(),tip:rig.rear.clone().add(new T.Vector3(0,.4,1)),feet});assert.equal(rig.mesh.geometry.getAttribute('skinIndex'),common);assert.ok(rig.diagnostics().finite);
+});
+
+test('waiting elbows stay beside the torso and coach palms turn toward the thighs',()=>{
+ const a=waitingArmPose(false),c=waitingArmPose(true);for(const e of [...a.elbows,...c.elbows])assert.ok(Math.abs(e.x)<=.26);
+ assert.ok(a.targets.every(w=>w.y<-.07&&Math.abs(w.z)<.10));assert.ok(c.targets.every(w=>w.y<-.10&&w.z>.10));
+ assert.ok(c.handTurns.every(q=>q.angleTo(new T.Quaternion())>1.2));
+});
+test('cast head sculpt changes facial geometry while keeping the body and source intact',()=>{
+ const g=source('mint-official-static').geometry,p=g.getAttribute('position'),before=p.array.slice(),a=identityGeometry(g,characterIdentity(-1,0)),b=identityGeometry(g,characterIdentity(1,1));let headChanges=0;
+ for(let i=0;i<p.count;i++){if(p.getY(i)<.63)assert.equal(a.getAttribute('position').getY(i),p.getY(i));else if(a.getAttribute('position').getZ(i)!==p.getZ(i))headChanges++;}
+ assert.ok(headChanges>20);assert.deepEqual(p.array,before);assert.notDeepEqual(a.getAttribute('position').array,b.getAttribute('position').array);
 });

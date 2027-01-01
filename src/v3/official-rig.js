@@ -53,14 +53,15 @@ export function createOfficialRig(source){
     // Uniform reach correction avoids shearing the thin shirt sleeves.
     const scale=to.length()/from.length();return new T.Matrix4().compose(start,rotation,V(scale,scale,scale));
   }
-  function update(targets,rotations,gait){
+  function update(targets,rotations,gait,pose={}){
     for(let i=0;i<2;i++){
       const a=arms[i],w=targets[i],axis=w.clone().sub(a.s),distance=axis.length();axis.normalize();
       const pole=V(a.sign*.5,.02,.12);pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       const length=Math.max(.275,distance*.51),height=Math.sqrt(Math.max(.001,length*length-distance*distance/4));
-      const e=a.s.clone().lerp(w,.5).addScaledVector(pole,height);
+      const e=pose.elbows?.[i]??a.s.clone().lerp(w,.5).addScaledVector(pole,height);
       const upper=segmentMatrix(a.s,e,a.s,a.e),lower=segmentMatrix(e,w,a.e,a.w);
       const wristRotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(lower));
+      if(pose.handTurns?.[i])wristRotation.multiply(pose.handTurns[i]);
       const hand=new T.Matrix4().compose(w,wristRotation,V(1,1,1));
       // Bind rotations are identity, so segment matrices directly move source
       // offsets from their anatomical pivots into the posed arm directions.

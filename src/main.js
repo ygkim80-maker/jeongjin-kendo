@@ -11,14 +11,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.19-red-white-identity-uniform')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.19-red-white-identity-uniform');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.20-fitted-ribbons-clean-arm-skinning')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.20-fitted-ribbons-clean-arm-skinning');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.19-red-white-identity-uniform',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.20-fitted-ribbons-clean-arm-skinning',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.19';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.20';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');

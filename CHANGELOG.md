@@ -1,5 +1,12 @@
 # Release history
 
+## 정진 v2.1.20 — Clean official arms, waiting uniforms and fitted ribbons
+
+- Remove the fused sleeve/forearm faces that produced fins and stretched shirt triangles during flag raises. Retain authored faces, torsos and hands, and build continuous sleeve/forearm surfaces from the same measured elbow and wrist targets. Close the shirt side beneath the retained texture; use matching navy sleeves for waiting athletes and coaches.
+- Remove source trouser strips below waiting athletes' waists and overlap their hakama waistband with the higher official-source torso. Recolor collar highlights with the uniform setting.
+- Replace thick glowing ribbon boxes with a narrow, non-emissive cloth strip following the helmet and neck contour. Preserve left white/right red identities independently of uniform selection.
+- Verify 92 regressions, production build, six close-up visual smoke views and individual/team victory and substitution smoke. Speech is request-spied, not acoustically auditioned.
+
 ## 정진 v2.1.19 — Competitor ribbons and full uniform colors
 
 - Preserve the existing chief right-hand red flag and opposite-facing assistants left-hand red flag placement.

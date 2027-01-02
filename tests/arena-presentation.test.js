@@ -27,6 +27,7 @@ test('waiting athletes and coach use distinct standing and kneeling geometry wit
   installBenchAthletes(people,source('mint-kendo-static'),source('mint-official-static'),()=>{});
   for(const person of people){
     assert.equal(person.detailed,true);person.body.updateMatrixWorld(true);
+    if(!person.coach){const upper=person.body.getObjectByName('standing-waiting-kendoka').children.find(o=>o.isSkinnedMesh),p=upper.geometry.getAttribute('position');for(let i=0;i<p.count;i++)assert.ok(p.getY(i)>.0199||Math.abs(p.getX(i))>.2299,'no source trouser strips below the waist');}
     const bounds=new T.Box3().setFromObject(person.body);
     assert.ok(bounds.min.y>-.025&&bounds.min.y<.08,`feet ${bounds.min.y}`);
     assert.ok(bounds.max.y>(person.coach?1:1.8)&&bounds.max.y<3.2,`height ${bounds.max.y}`);

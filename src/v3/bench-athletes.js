@@ -33,6 +33,9 @@ function shinai(){
 }
 export function installBenchAthletes(people,source,officialSource,configureCloth=()=>{},uniformWhite=side=>side===1){
   const clothRig=createGameRig(source),clothGeometry=bake(clothRig.hakama);
+  // The official-source torso has a higher waist than the armored source.
+  // Overlap the hakama waistband with it instead of exposing old trouser panels.
+  const cp=clothGeometry.getAttribute('position');for(let i=0;i<cp.count;i++)cp.setY(i,cp.getY(i)+.14*T.MathUtils.smoothstep(cp.getY(i),-.30,.02));clothGeometry.computeVertexNormals();
   const feetGeometry=subset(source.geometry,tri=>tri.every(p=>p.y<-.87));
   const animated=[];
   for(const person of people){
@@ -42,13 +45,15 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
     const rig=createOfficialRig(actorSource),model=new T.Group();model.name=person.coach?'kneeling-team-coach':'standing-waiting-kendoka';
     const material=identityMaterial(officialSource.material,identity,{uniform:true,white:white});
     const hand=person.coach?V(-.16,-.055,.27):V(...WAITING_HAND),direction=V(...WAITING_BLADE).normalize();
+    rig.setUniform(white);
     const pose=waitingArmPose(!!person.coach);
     rig.update(pose.targets,[new T.Quaternion(),new T.Quaternion()],undefined,pose);
     if(person.coach){
       model.add(new T.Mesh(bake(rig.mesh,(p,i)=>rig.mesh.geometry.getAttribute('position').getY(i)<-.20?kneelingPoint(p,rig.sole):p),material));
+      for(const surface of rig.surfaces){const copy=new T.Mesh(surface.geometry.clone(),surface.material);copy.position.copy(surface.position);copy.quaternion.copy(surface.quaternion);copy.scale.copy(surface.scale);model.add(copy);}
       model.position.y=.49*1.13;model.scale.set(1.13*identity.width,1.13,1.13*identity.depth);
     }else{
-      const upper=subset(rig.mesh.geometry,tri=>tri.some(p=>p.y>-.13));rig.mesh.geometry=upper;rig.mesh.material=material;model.add(rig.mesh);
+      const upper=subset(rig.mesh.geometry,tri=>tri.every(p=>p.y>.02||Math.abs(p.x)>.23));rig.mesh.geometry=upper;rig.mesh.material=material;model.add(rig.mesh);
       const cloth=new T.Mesh(clothGeometry,new T.MeshStandardMaterial({color:white?'#dcdcd3':'#172a43',roughness:.94,side:T.DoubleSide}));model.add(cloth);
       model.add(new T.Mesh(feetGeometry,source.material));
       model.position.y=-clothRig.sole*1.21*identity.height;
@@ -74,7 +79,7 @@ export function installBenchAthletes(people,source,officialSource,configureCloth
     for(const actor of animated){
       const {person,human,armored,weapon,armorWeapon,armorGround,rig,armorRig,cloth,lapel,identity}=actor;
       const white=uniformWhite(person.side);
-      if(actor.white!==white){actor.white=white;const old=rig.mesh.material;rig.mesh.material=identityMaterial(officialSource.material,identity,{uniform:true,white});old.dispose();cloth.material.color.set(white?'#dcdcd3':'#172a43');lapel.material.color.set(white?'#bfc1b8':'#0c1b30');applyUniform(armorRig,white,configureCloth);}
+      if(actor.white!==white){actor.white=white;rig.setUniform(white);const old=rig.mesh.material;rig.mesh.material=identityMaterial(officialSource.material,identity,{uniform:true,white});old.dispose();cloth.material.color.set(white?'#dcdcd3':'#172a43');lapel.material.color.set(white?'#bfc1b8':'#0c1b30');applyUniform(armorRig,white,configureCloth);}
       human.visible=!person.armored;armored.visible=!!person.armored;weapon.visible=false;armorWeapon.visible=!!person.sideWaiting;armorGround.visible=false;
     }
   }};

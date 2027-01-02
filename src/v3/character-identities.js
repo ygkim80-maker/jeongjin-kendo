@@ -51,7 +51,8 @@ export function identityMaterial(source,identity,{uniform=false,white=false}={})
       diffuseColor.rgb=mix(diffuseColor.rgb,hairColor,dark*.86);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(${identity.tint.join(',')}),head*(1.0-dark));
       ${uniform?`float neutral=(1.0-smoothstep(.08,.16,abs(diffuseColor.r-diffuseColor.g)))*(1.0-smoothstep(.08,.16,abs(diffuseColor.g-diffuseColor.b)));
-      float cloth=neutral*smoothstep(.30,.58,luma)*(1.0-head);
+      float collar=smoothstep(.59,.63,cp.y)*(1.0-smoothstep(.69,.73,cp.y))*max(smoothstep(.07,.11,abs(cp.x)),1.0-smoothstep(-.07,-.03,cp.z));
+      float cloth=neutral*smoothstep(.12,.30,luma)*max(1.0-head,collar);
       float tie=step(diffuseColor.r*1.12,diffuseColor.b)*(1.0-head);
       vec3 fabric=${white?'vec3(.78,.78,.72)':'vec3(.025,.047,.085)'}*(.64+luma*.40);
       diffuseColor.rgb=mix(diffuseColor.rgb,fabric,max(cloth,tie));`:''}

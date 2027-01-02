@@ -1,0 +1,31 @@
+{
+  "checks": [
+    "referee-lowered screenshot captured",
+    "referee-raised screenshot captured",
+    "waiting-front screenshot captured",
+    "waiting-back screenshot captured",
+    "red-ribbon screenshot captured",
+    "white-ribbon screenshot captured"
+  ],
+  "errors": [],
+  "facts": {
+    "actors": [
+      {
+        "side": "blue",
+        "hakama": "172a45",
+        "marker": "white",
+        "pieces": 1,
+        "emissive": 0,
+        "thickness": "BufferGeometry"
+      },
+      {
+        "side": "white",
+        "hakama": "172a45",
+        "marker": "red",
+        "pieces": 1,
+        "emissive": 0,
+        "thickness": "BufferGeometry"
+      }
+    ]
+  }
+}

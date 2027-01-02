@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.19-red-white-identity-uniform';
+const CACHE='jeongjin-kendo-build-v2.1.20-fitted-ribbons-clean-arm-skinning';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

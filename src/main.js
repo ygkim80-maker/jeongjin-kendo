@@ -1,3 +1,4 @@
+import {OccasionalInspection} from './occasional-inspection.js';
 import './style.css';
 import {voiceProfile,fighterKiai} from './voice-profiles.js';
 import {createSpeechDispatcher} from './speech-dispatcher.js';
@@ -10,14 +11,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.16-attack-synced-kiai')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.16-attack-synced-kiai');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.17-occasional-inspection-quick-kiai')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.17-occasional-inspection-quick-kiai');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.16-attack-synced-kiai',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.17-occasional-inspection-quick-kiai',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.16';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.17';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -26,6 +27,7 @@ warmupLink.className='secondary training-entry';
 document.querySelector('.intro-actions').append(warmupLink);
 const $=id=>document.getElementById(id);
 const match=new Match();
+const occasionalInspection=new OccasionalInspection();
 const teamSlots=['선봉','2위','중견','부장','주장'];
 const teamSizeLabel=document.createElement('label');teamSizeLabel.htmlFor='team-size';teamSizeLabel.textContent='단체전 인원';const teamSizeSelect=document.createElement('select');teamSizeSelect.id='team-size';teamSizeSelect.innerHTML='<option value="3" selected>3인전</option><option value="5">5인전</option>';teamSizeLabel.append(teamSizeSelect);document.querySelector('.team-roster').before(teamSizeLabel);
 const settingsSave=document.createElement('button');settingsSave.id='settings-save';settingsSave.className='primary settings-save';settingsSave.type='button';settingsSave.textContent='설정 저장';document.querySelector('.roster-settings').append(settingsSave);
@@ -77,6 +79,7 @@ function restoreSettings(){
   $('match-mode').value=data.matchMode||'solo';$('start-match-mode').value=data.matchMode||'solo';$('team-size').value=String(data.teamSize||3);$('difficulty').value=String(data.difficulty||3);$('start-difficulty').value=String(data.difficulty||3);$('player-name').value=data.player||'수련자';$('opponent-name').value=data.opponent||'맞수';teamSlots.forEach((_,i)=>{$(`team-player-${i}`).value=data.teamPlayers?.[i]||`남색 ${teamSlots[i]}`;$(`team-opponent-${i}`).value=data.teamOpponents?.[i]||`흰색 ${teamSlots[i]}`;});
 }
 function start(practice=false,continueTournament=false){
+  occasionalInspection.reset();
   if(!continueTournament){if(!practice&&competition?.begin())return;competition?.leave();}
   if(!dojo)return;
   unlock();clearInput();lastPoint=null;$('highlight').classList.add('hidden');const team=$('start-match-mode').value==='team',teamSize=Number($('team-size').value),ruleSet=$('rule-set').value,level=Number($('start-difficulty').value);$('match-mode').value=team?'team':'solo';dojo?.resetTeamActors();match.reset({level,practice,team,teamSize,ruleSet});syncNames();started=true;paused=false;hitPause=0;cueUntil=0;pointUntil=0;
@@ -111,7 +114,7 @@ function events(){for(const e of match.drain()){
   if(e.type==='tsuba'){cue('코등이 싸움 · 중심을 다툽니다',1.25);verdict('코등이 싸움에 들어갔습니다.','양쪽이 코등이를 맞대고 밀고 비빈 뒤, 세 걸음씩 물러나 다시 공격합니다.');}
   if(e.type==='tsuba_break'){cue('코등이 싸움 종료 · 세 걸음 후퇴',1.15);verdict('심판이 간격을 정리합니다.','양쪽이 세 걸음 물러난 뒤 다시 공격할 수 있습니다.');}
   if(e.type==='push')cue(e.result==='held'?'상대가 중심을 지켰습니다':e.result==='yield'?'몸받음 · 상대가 물러납니다':'몸받음',.75);
-  if(e.type==='stoppage'){voice('중지');cue(e.inspection?`중지 · ${e.reason}`:'중지 · 시작선으로 복귀',1.1);verdict(e.inspection?`선수 점검 · ${e.reason}`:'장외 가능성으로 경기를 중단합니다.',e.inspection?'심판이 확인하는 동안 시간이 멈춥니다. 점검을 마치면 시작을 누르세요.':'심판이 선수를 시작선으로 되돌립니다.');}
+  if(e.type==='stoppage'){voice('중지');cue(e.inspection?`중지 · ${e.reason}`:'중지 · 시작선으로 복귀',1.1);verdict(e.inspection?`선수 점검 · ${e.reason}`:'장외 가능성으로 경기를 중단합니다.',e.inspection?(match.inspection?.automatic?'심판이 점검한 뒤 자동으로 재개합니다.':'심판이 확인하는 동안 시간이 멈춥니다. 점검을 마치면 시작을 누르세요.'):'심판이 선수를 시작선으로 되돌립니다.');}
   if(e.type==='hansoku'){const offender=e.side==='player'?'남색':'흰색';cue(`${offender} 경고 △ ${e.point?'· 반칙 2회, 상대 1점':'· 누적 1회'}`,1.5);verdict(`${offender} 장외 경고`,e.point?'경고 2회로 상대에게 한 판이 주어졌습니다.':'두 번째 경고는 상대에게 한 판이 주어집니다.');}
   if(e.type==='resume')voice('계속');
   if(e.type==='separate'){cue('간격을 다시 잡습니다',.8);}
@@ -157,7 +160,7 @@ function teamRoster(){
 function rosterInputIndex(boutIndex){return (match.teamSize||3)===3?[0,2,4][boutIndex]??0:boutIndex;}
 function updateUI(){
   inspectionPanel.classList.toggle('hidden',!match.inspection||!started);
-  $('inspection-caption').textContent=match.inspection?`중지 · ${match.inspection.reason}`:'';
+  $('inspection-caption').textContent=match.inspection?`중지 · ${match.inspection.reason}${match.inspection.automatic?' · 잠시 후 자동 재개':''}`:'';
   $('inspection-stop').disabled=!started||match.finished;
   if(match.extension)$('timer').previousElementSibling.textContent='연장전 · 한 판 승부';
   const seconds=Math.ceil(match.time);$('timer').textContent=match.practice?'연습':`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
@@ -238,7 +241,7 @@ function frame(now){
   const dt=Math.min((now-last)/1000||.016,.1);last=now;
   const active=started&&!paused&&!match.finished;
   if(active){
-    if(hitPause>0)hitPause-=dt;else match.step(dt,input());
+    if(hitPause>0)hitPause-=dt;else{match.step(dt,input());if(occasionalInspection.update(match,dt))clearInput();}
     if(buffer){if(match.clock>buffer.until)buffer=null;else if(match.attack(buffer.zone))buffer=null;}
     events();
   }else if(!started)match.clock+=dt;

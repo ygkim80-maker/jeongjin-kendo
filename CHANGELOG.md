@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.17 — Occasional inspections and quick kiai
+
+- Roll an automatic equipment-check chance once per bout (18%), at most once, after 35–110 seconds of bout time. Wait for a safe break and keep a 90-second spacing across team bouts. Exclude practice, extension/representative play and the final 20 seconds.
+- Automatic inspections stop the clock and resume after about 4.5 seconds. Manual control-panel inspections still require explicit completion.
+- Remove drawn-out vowel spellings and raise fighter speech rates to 1.6/1.7 for short, brisk calls while retaining distinct male profiles and current-attack speech priority.
+- Add automatic-frequency, safe-state, clock-freeze, manual-resume and quick-call regressions.
+- Run a real Chromium smoke against the game: five-member entry, automatic stop/clock freeze/automatic resume, no-stop case, manual completion and short team speech requests. Browser runtime errors: none. Speech is spied for request verification, not acoustically auditioned. Store the passing report and resumed-game screenshot.
+
+
 ## 정진 v2.1.16 — Attack-synced kiai
 
 - Remove fighter FIFO speech, which could play a previous waist call during a later head attack. Coalesce rapid requests to the current technique and replace obsolete fighter utterances with a short cancellation handoff.

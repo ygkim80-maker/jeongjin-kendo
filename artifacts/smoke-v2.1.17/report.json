@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "automatic inspection freezes the real game clock",
+    "automatic inspection resumes without pressing the completion button",
+    "unselected bout does not show an inspection",
+    "manual inspection still waits for explicit completion",
+    "manual completion resumes the game",
+    "browser emits short, correctly mapped team kiai requests (speech engine spied; not an acoustic audition)"
+  ],
+  "errors": [],
+  "calls": [
+    {
+      "text": "머리!",
+      "rate": 1.6,
+      "pitch": 0.9
+    },
+    {
+      "text": "허리!",
+      "rate": 1.7,
+      "pitch": 1
+    }
+  ],
+  "acousticAudition": false
+}

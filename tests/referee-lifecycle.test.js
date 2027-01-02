@@ -7,9 +7,9 @@ test('individual ties call shobu and continue until the next point, while a lead
     const m=new Match(()=>.01);m.player.score=m.ai.score=score;m.time=.001;m.step(.01);
     assert.equal(m.finished,false);assert.equal(m.extension,true);assert.equal(m.winTarget,score+1);
     assert.ok(m.drain().some(e=>e.type==='restart'&&e.call==='승부'&&e.extension));
-    m.player.score++;m.pointWait=.001;m.step(.01);assert.equal(m.finished,true);assert.equal(m.winner,'player');
+    m.player.score++;m.pointWait=.001;m.step(.01);assert.ok(m.resultCeremony);for(let i=0;i<200&&!m.finished;i++)m.step(.1);assert.equal(m.finished,true);assert.equal(m.winner,'player');
   }
-  const m=new Match();m.player.score=1;m.time=.001;m.step(.01);assert.equal(m.finished,true);
+  const m=new Match();m.player.score=1;m.time=.001;m.step(.01);assert.ok(m.resultCeremony);for(let i=0;i<200&&!m.finished;i++)m.step(.1);assert.equal(m.finished,true);
 });
 test('equipment and welfare inspection freezes time, movement and scoring until explicit completion',()=>{
   for(const reason of ['죽도 점검','도복·호구 점검','쓰러짐·선수 상태 확인']){

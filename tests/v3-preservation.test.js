@@ -24,6 +24,15 @@ test('V3 foundation preserves V2 rules, keyboard/touch controls and training ent
         .replace(/  engageTsuba\([^\n]*\n[\s\S]*?(?=  beginCeremony\()/,'')
         .replace(/^      const closing=.*\n      p\.x\+=closing;a\.x-=closing;\n/m,'')
         .replace(/    \/\/ Judge the exchange together[^\n]*\n[\s\S]*?(?=    for\(const \[f,other,isPlayer\])/,'');
+      current=current
+        .replace("import {createResultCeremony,resultStage,resultFighter} from './result-ceremony.js';\n",'')
+        .replace('this.resultCeremony=null;','')
+        .replaceAll('this.resultCeremony||','')
+        .replace('    if(this.resultCeremony){this.stepResultCeremony(dt);return;}\n','')
+        .replace(/  \/\/ RESULT_CEREMONY_BEGIN[\s\S]*?  \/\/ RESULT_CEREMONY_END\n/,'')
+        .replace("this.beginResultCeremony(this.player.score>this.ai.score?'player':'ai');return;\n", "if(this.team){const side=this.player.score>this.ai.score?'player':'ai';this.completeTeamBout(side);if(this.finished)return;}\n          else{this.end();return;}\n")
+        .replace('this.beginResultCeremony(side);','this.completeTeamBout(side);if(!this.finished)this.resetExchange();')
+        .replace("this.beginResultCeremony(this.player.score>this.ai.score?'player':'ai');return;}}",'this.end();return;}}');
       current=outsideClash(current)
         .replace('    this.teamExit=null;\n','')
         .replace('    this.inspection=null;this.extension=false;\n','')

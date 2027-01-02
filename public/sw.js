@@ -1,4 +1,4 @@
-const CACHE='jeongjin-kendo-build-v2.1.17-occasional-inspection-quick-kiai';
+const CACHE='jeongjin-kendo-build-v2.1.18-lineup-victory-exit';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()

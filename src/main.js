@@ -11,14 +11,14 @@ import {teamOrder} from './competition.js';
 import {SCORE_GLYPH,teamResultText} from './team-score.js';
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.17-occasional-inspection-quick-kiai')return;
-    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.17-occasional-inspection-quick-kiai');
+    if(sessionStorage.getItem('jeongjin-sw-reloaded')==='v2.1.18-lineup-victory-exit')return;
+    sessionStorage.setItem('jeongjin-sw-reloaded','v2.1.18-lineup-victory-exit');
     location.reload();
   });
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.17-occasional-inspection-quick-kiai',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?build=v2.1.18-lineup-victory-exit',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 }
 const versionBadge=document.createElement('small');
-versionBadge.textContent='v2.1.17';versionBadge.id='release-version';
+versionBadge.textContent='v2.1.18';versionBadge.id='release-version';
 versionBadge.style.cssText='position:fixed;right:10px;bottom:5px;z-index:50;color:#bdc6c3;font-size:10px;pointer-events:none';
 document.body.append(versionBadge);
 const warmupLink=document.createElement('a');
@@ -133,6 +133,8 @@ function events(){for(const e of match.drain()){
     $('point-flash').classList.add('show');$('point-flash').querySelector('span').textContent=`${e.player?'남색 · 수련자':'흰색 · 맞수'} / ${technique}`;
     verdict(e.player?`${technique}, 강타로 한 판.`:`맞수의 ${technique}, 강타로 한 판.`,e.player?'좋은 간격과 기회가 만났습니다. 자세를 회복하며 다음 수를 준비하세요.':'공격 준비 동작을 보고 방어하거나, 거리를 벌려 피해보세요.');
   }
+  if(e.type==='result_align'){clearInput();cue('경기 종료 · 시작선 정렬',3);verdict('시작선으로 정렬합니다.','정렬 후 심판이 승패를 선언합니다.');}
+  if(e.type==='victory'){voice(e.side?'승리':'무승부');cue(e.side?`${e.side==='player'?'남색':'흰색'} 승리`:'무승부',2.2);verdict(e.side?'심판 승리 선언':'무승부 선언',e.side?`${e.side==='player'?'남색':'흰색'} 선수 승리`:'양 선수 퇴장 준비');}
   if(e.type==='restart'){voice(e.call);cue(e.extension?'연장전 · 승부':e.call,1.3);if(e.extension)verdict('연장전 · 승부','다음 유효격자 한 판으로 승부를 결정합니다.');}
   if(e.type==='bout'){cue(`${e.side==='draw'?'무승부':e.side==='player'?'남색':'흰색'} · 다음 대결`,1.2);verdict(`단체전 ${e.bout}번째 대결 종료`,`현재 단체 점수 ${match.teamScore.player} : ${match.teamScore.ai}`);}
   if(e.type==='representative'){cue('승수·다득점 동률 · 대표전',1.6);verdict('대표전 · 한 판 승부','대표 선수 한 명이 1본으로 승부를 결정합니다.');}

@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.18 — Lineup, victory declaration and exit
+
+- After a bout-winning point, return both competitors to their original starting lines, settle, raise only the winning side flag and call victory before any exit or roster update. Freeze the match clock and reject attacks during this ceremony.
+- Defer individual/final-team result overlays until retreat, mutual bow and exit finish. Continue ordinary team bouts into the existing separate-player substitution only after the declaration.
+- Keep draw declarations flag-neutral, preserve encho/representative rules and clear presentation targets before the next bout.
+- Add winner-side, lineup, clock/input, declaration-order and final-exit regressions.
+- Pass real Chromium smoke for individual red/blue-side victory, white team victory, lineup coordinates, flag transforms, declaration-before-roster change and exit-before-result overlay. Capture both declaration screens; victory speech requests are spied, not acoustically auditioned.
+
+
 ## 정진 v2.1.17 — Occasional inspections and quick kiai
 
 - Roll an automatic equipment-check chance once per bout (18%), at most once, after 35–110 seconds of bout time. Wait for a safe break and keep a 90-second spacing across team bouts. Exclude practice, extension/representative play and the final 20 seconds.

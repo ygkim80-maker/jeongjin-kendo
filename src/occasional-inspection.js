@@ -2,7 +2,7 @@ export class OccasionalInspection {
  constructor(random=Math.random){this.random=random;this.reset();}
  reset(){this.boutKey=null;this.plan=null;this.sinceStop=Infinity;this.used=false;}
  update(match,dt){
-  if(match.practice||match.finished)return false;
+  if(match.practice||match.finished||match.resultCeremony)return false;
   const key=String(match.bout);
   if(key!==this.boutKey){
    this.boutKey=key;this.used=false;

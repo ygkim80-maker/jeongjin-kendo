@@ -1,3 +1,4 @@
+import {victoryFlag} from './result-ceremony.js';
 import {aimKote} from './v3/kote-target.js';
 import * as T from 'three';
 import {clamp,TIMING,strikeWind} from './engine.js';
@@ -328,7 +329,7 @@ export class Dojo {
       const fixedView=!!this.beforeRender||!!replayFocus;
       const exchangeZ=(this.player.root.position.z+this.ai.root.position.z)/2;
       const separation=Math.abs(this.player.root.position.z-this.ai.root.position.z);
-      const target=match.inspection&&index===2?{x:clamp(exchangeX,-4.8,4.8),z:clamp(exchangeZ+1.25,-2,3.15)}:observationTarget(home,index,exchangeX,exchangeZ,separation,fixedView||!!match.ceremony);
+      const target=match.inspection&&index===2?{x:clamp(exchangeX,-4.8,4.8),z:clamp(exchangeZ+1.25,-2,3.15)}:observationTarget(home,index,exchangeX,exchangeZ,separation,fixedView||!!match.ceremony||!!match.resultCeremony);
       const dx=target.x-root.position.x,dz=target.z-root.position.z;
       // Start and stop at different thresholds, instead of shuffling forever.
       const error=Math.hypot(dx,dz);
@@ -357,7 +358,7 @@ export class Dojo {
         gait.side=(step*cos-depthStep*sin)/distance;
         gait.forward=(step*sin+depthStep*cos)/distance;
       }
-      const sign=flagDecision(match.pointWait,index,match.player.state==='hit');
+      const sign=match.resultCeremony?victoryFlag(match.resultCeremony,index):flagDecision(match.pointWait,index,match.player.state==='hit');
       ref.red.rotation.z=mix(ref.red.rotation.z,sign===1?Math.PI:0,1-Math.exp(-dt*11));
       ref.white.rotation.z=mix(ref.white.rotation.z,sign===-1?-Math.PI:0,1-Math.exp(-dt*11));
     }

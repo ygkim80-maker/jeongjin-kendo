@@ -22,6 +22,8 @@ test('textured human referee keeps the face and torso stable while either flag a
   assert.ok(hips[0].rotation.x>.1&&hips[1].rotation.x<-.1);
   rig.update(targets,[],{phase:Math.PI/2,amount:1,forward:0,side:1});
   assert.ok(hips[0].rotation.z<-.1&&hips[1].rotation.z>.1);
+  rig.update([new Vector3(-.244,-.10,.035),new Vector3(.244,-.10,.035)],[]);
+  for(const arm of rig.arms){const elbow=arm.lower.getWorldPosition(new Vector3());assert.ok(Math.abs(elbow.x-arm.s.x)<.04,'lowered elbow must not flare sideways');assert.ok(elbow.z>arm.s.z,'elbows flex forward');assert.ok(Math.abs(elbow.distanceTo(arm.s)-arm.s.distanceTo(arm.e))<.035,'upper arm keeps measured length');}
   rig.update(targets,[]);
   assert.ok(hips.every(b=>b.rotation.x===0&&b.rotation.z===0));
 });

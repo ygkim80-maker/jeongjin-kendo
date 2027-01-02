@@ -192,5 +192,5 @@ export function createGameRig(source,{white=false}={}){
     for(let i=0;i<positions.count;i++){p.fromBufferAttribute(positions,i);const before=p.clone();mesh.applyBoneTransform(i,p);finite&&=p.toArray().every(Number.isFinite);maxDisplacement=Math.max(maxDisplacement,p.distanceTo(before));}
     return {finite,maxDisplacement,bones:bones.length,removedHandleTriangles:oldHandleFaces.size};
   }
-  return {mesh,hakama,update,constrainGrip,diagnostics,sole,rear,front,legs,arms,grip};
+  return {mesh,hakama,head,update,constrainGrip,diagnostics,sole,rear,front,legs,arms,grip};
 }

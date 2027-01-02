@@ -1,0 +1,91 @@
+{
+  "checks": [
+    "both navy uniforms include hakama; white/red helmet ribbons remain distinct; original referee hands preserved",
+    "individual players align and white flags rise before exit",
+    "individual result appears only after exit",
+    "white team winner is declared while the old bout remains active",
+    "roster and team score advance after declaration",
+    "victory speech request emitted (engine spied, not acoustic audition)"
+  ],
+  "errors": [],
+  "identity": {
+    "actors": [
+      {
+        "side": "blue",
+        "hakama": "172a45",
+        "marker": "white"
+      },
+      {
+        "side": "white",
+        "hakama": "172a45",
+        "marker": "red"
+      }
+    ],
+    "flags": [
+      [
+        0.22,
+        -0.22
+      ],
+      [
+        0.22,
+        -0.22
+      ],
+      [
+        -0.22,
+        0.22
+      ]
+    ]
+  },
+  "solo": {
+    "player": [
+      -2.65,
+      0
+    ],
+    "ai": [
+      2.65,
+      0
+    ],
+    "flags": [
+      [
+        0,
+        -3.1373189313568544
+      ],
+      [
+        0,
+        -3.128753682461814
+      ],
+      [
+        0,
+        -3.1401700550386904
+      ]
+    ],
+    "finished": false,
+    "bout": 1
+  },
+  "team": {
+    "player": [
+      -2.65,
+      0
+    ],
+    "ai": [
+      2.65,
+      0
+    ],
+    "flags": [
+      [
+        3.1373189313568544,
+        0
+      ],
+      [
+        3.128753682461814,
+        0
+      ],
+      [
+        3.1401700550386904,
+        0
+      ]
+    ],
+    "finished": false,
+    "bout": 1
+  }
+}

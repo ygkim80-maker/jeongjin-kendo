@@ -1,3 +1,4 @@
+import {competitorFlagSign} from './competitor-identity.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // Three independent observation stations, with a quiet zone that avoids
@@ -12,7 +13,7 @@ export function observationTarget(home,index,x,z,spread,ceremony=false){
 export function flagDecision(pointWait,index,playerHit){
   if(pointWait<=0)return 0;
   // The chief's first response is followed by the two side officials.
-  return 2.3-pointWait>=[.12,.23,.055][index]?(playerHit?-1:1):0;
+  return 2.3-pointWait>=[.12,.23,.055][index]?competitorFlagSign(playerHit?'ai':'player'):0;
 }
 
 export function spectatorReaction(elapsed,index){

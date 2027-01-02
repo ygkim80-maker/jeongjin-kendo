@@ -4,7 +4,7 @@ test('individual winner returns to starting lines, is declared once, then bows a
  for(const side of ['player','ai']){const m=won({side}),time=m.time;let declared=false,announcements=0;const phases=new Set();
  assert.ok(m.resultCeremony);assert.equal(m.finished,false);assert.equal(m.attack('men'),false);
  for(let i=0;i<400&&!m.finished;i++){m.step(.05,{forward:true});if(m.resultCeremony)phases.add(m.resultCeremony.stage);for(const e of m.drain())if(e.type==='victory'){announcements++;declared=true;assert.equal(m.player.x,m.player.home);assert.equal(m.ai.x,m.ai.home);assert.equal(m.player.z,0);assert.equal(m.ai.z,0);}
- if(m.resultCeremony?.stage==='declare'&&m.resultCeremony.stageTime>.25)for(let r=0;r<3;r++)assert.equal(victoryFlag(m.resultCeremony,r),side==='player'?1:-1);
+ if(m.resultCeremony?.stage==='declare'&&m.resultCeremony.stageTime>.25)for(let r=0;r<3;r++)assert.equal(victoryFlag(m.resultCeremony,r),side==='player'?-1:1);
  if(m.resultCeremony&&['retreat','bow','leave'].includes(m.resultCeremony.stage))assert.ok(declared);
  assert.equal(m.time,time);}
  assert.equal(announcements,1);assert.equal(m.winner,side);assert.ok(Math.abs(m.player.x)>7);assert.ok(phases.has('bow')&&phases.has('leave'));

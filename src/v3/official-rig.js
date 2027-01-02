@@ -56,9 +56,15 @@ export function createOfficialRig(source){
   function update(targets,rotations,gait,pose={}){
     for(let i=0;i<2;i++){
       const a=arms[i],w=targets[i],axis=w.clone().sub(a.s),distance=axis.length();axis.normalize();
-      const pole=V(a.sign*.5,.02,.12);pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-      const length=Math.max(.275,distance*.51),height=Math.sqrt(Math.max(.001,length*length-distance*distance/4));
-      const e=pose.elbows?.[i]??a.s.clone().lerp(w,.5).addScaledVector(pole,height);
+      // Measured unequal limb lengths; elbows flex forward rather than sideways.
+      const pole=V(a.sign*.035,0,.50);pole.addScaledVector(axis,-pole.dot(axis));
+      if(pole.lengthSq()<1e-8)pole.set(0,0,1);pole.normalize();
+      const upperLength=a.s.distanceTo(a.e),lowerLength=a.e.distanceTo(a.w);
+      const reach=Math.max(distance,1e-6),stretch=Math.max(1,reach/(upperLength+lowerLength));
+      const l1=upperLength*stretch,l2=lowerLength*stretch;
+      const along=T.MathUtils.clamp((reach*reach+l1*l1-l2*l2)/(2*reach),0,l1);
+      const height=Math.sqrt(Math.max(0,l1*l1-along*along));
+      const e=pose.elbows?.[i]??a.s.clone().addScaledVector(axis,along).addScaledVector(pole,height);
       const upper=segmentMatrix(a.s,e,a.s,a.e),lower=segmentMatrix(e,w,a.e,a.w);
       const wristRotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(lower));
       if(pose.handTurns?.[i])wristRotation.multiply(pose.handTurns[i]);

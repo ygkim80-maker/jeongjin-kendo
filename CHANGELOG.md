@@ -1,5 +1,14 @@
 # Release history
 
+## 정진 v2.1.19 — Competitor ribbons and full uniform colors
+
+- Preserve the existing chief right-hand red flag and opposite-facing assistants left-hand red flag placement.
+- Identify the left/player competitor with white and the right/opponent competitor with red, independently of uniform selection. Use the same identity for point flags and victory declarations.
+- Replace the tiny torso-mounted ribbon with a wider contrasting helmet-bone ribbon, including equipped waiting athletes.
+- Recolor the separate pleated hakama along with the upper uniform; update waiting and reserve athletes consistently.
+- Solve official elbows from measured upper/lower arm lengths with forward flexion, and remove excessive coach wrist rotation.
+- Validate 92 regression tests and the production build; browser smoke checks navy uniforms, ribbons, referee hands, victory declarations and roster timing.
+
 ## 정진 v2.1.18 — Lineup, victory declaration and exit
 
 - After a bout-winning point, return both competitors to their original starting lines, settle, raise only the winning side flag and call victory before any exit or roster update. Freeze the match clock and reject attacks during this ceremony.

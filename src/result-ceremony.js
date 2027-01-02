@@ -1,3 +1,4 @@
+import {competitorFlagSign} from './v3/competitor-identity.js';
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function createResultCeremony(match,side){
  const starts=[match.player,match.ai].map(f=>({x:f.x,z:f.z??0,home:f.home}));
@@ -32,5 +33,5 @@ export function resultFighter(c,index){
 }
 export function victoryFlag(c,index){
  if(!c||c.stage!=='declare'||!c.side||c.stageTime<[.12,.23,.055][index])return 0;
- return c.side==='player'?1:-1;
+ return competitorFlagSign(c.side);
 }

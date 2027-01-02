@@ -7,6 +7,7 @@ import {RELEASE_VERSION} from './release.js';
 import {installTexturedOfficials} from './textured-officials.js';
 import {installBenchAthletes} from './bench-athletes.js';
 
+import {applyUniform,attachCompetitorRibbon} from './competitor-identity.js';
 let asset;
 function clothColor(material,white){
   material.roughness=.82;material.metalness=0;
@@ -33,6 +34,7 @@ export async function installGameCharacters(dojo){
   const gltf=await asset;let source;gltf.scene.traverse(o=>{if(o.isMesh)source=o;});
   if(!source)throw new Error('검도 선수 모델에 메시가 없습니다.');
   const adapters=[];
+  const uniformSelect=document.getElementById('opponent-uniform');
   function attach(fighter){
     const rig=createGameRig(source,{white:fighter.side==='white'}),group=new T.Group();group.name='remodel-kendoka';group.position.set(.04,-rig.sole,.10);group.add(rig.mesh);
     clothColor(rig.mesh.material,fighter.side==='white');
@@ -40,8 +42,7 @@ export async function installGameCharacters(dojo){
     // Hidden helpers still supply the complete weapon/action targets.
     for(const child of fighter.body.children)if(child!==fighter.shinai)child.visible=false;
     fighter.body.add(group);
-    const ribbon=new T.Mesh(new T.PlaneGeometry(.035,.30),new T.MeshStandardMaterial({color:fighter.side==='blue'?'#b92b35':'#f1ece0',side:T.DoubleSide,roughness:.85}));
-    ribbon.position.set(.06,.55,-.22);ribbon.castShadow=true;rig.mesh.add(ribbon);
+    attachCompetitorRibbon(rig,fighter.side);
     const panel=new T.Mesh(new T.PlaneGeometry(.155,.24),new T.MeshStandardMaterial({color:'#0c1117',roughness:.9}));panel.position.set(-.04,-.065,.125);rig.mesh.add(panel);
     const name=new T.Mesh(new T.PlaneGeometry(.125,.215),fighter.nameMaterial);name.position.set(-.04,-.065,.130);rig.mesh.add(name);
     const tareMaterial=new T.MeshPhysicalMaterial({color:'#0d141d',roughness:.56,clearcoat:.18,side:T.DoubleSide});
@@ -52,15 +53,14 @@ export async function installGameCharacters(dojo){
   }
   for(const fighter of [dojo.player,dojo.ai])attach(fighter);
   const officials=await installTexturedOfficials(dojo);
-  const waitingTeam=installBenchAthletes(dojo.arena?.teammates??[],source,officials.source,clothColor);
+  const waitingTeam=installBenchAthletes(dojo.arena?.teammates??[],source,officials.source,clothColor,side=>side===1&&uniformSelect?.value!=='navy');
   const badge=document.getElementById('release-version');if(badge)badge.textContent=`정진 v${RELEASE_VERSION}`;
-  const uniformSelect=document.getElementById('opponent-uniform');
   function update(dt){
     for(const fighter of dojo.reserves??[])if(fighter.root.visible&&!adapters.some(a=>a.fighter===fighter))attach(fighter);
     const white=uniformSelect?.value!=='navy';
     for(const opponent of adapters.filter(a=>a.fighter.side==='white'))if(opponent.white!==white){
       opponent.white=white;
-      clothColor(opponent.rig.mesh.material,white);
+      applyUniform(opponent.rig,white,clothColor);
       opponent.rig.mesh.material.needsUpdate=true;
     }
     dojo.scene.updateMatrixWorld(true);

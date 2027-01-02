@@ -387,7 +387,7 @@ class Fighter {
     // Material separation is what makes the existing animated geometry read
     // more like real equipment: woven cloth, matte leather, lacquer and steel
     // now respond differently to the same dojo light.
-    const blue=side==='blue';this.fabric=wovenMat(blue?'#172b49':'#ece9dd',blue?7:13);this.hakamaFabric=this.fabric.clone();this.hakamaFabric.vertexColors=true;this.fold=wovenMat(blue?'#13243d':'#d0d4cf',blue?17:23);this.armor=lacquerMat('#111b23');this.trim=lacquerMat('#4a5b61');this.skin=toonMat('#c5a284',.7);this.tape=toonMat(blue?'#c94140':'#ebe6cd',.58);this.metal=new T.MeshPhysicalMaterial({color:'#c1c9c3',roughness:.2,metalness:.88,clearcoat:.32});
+    const blue=side==='blue';this.fabric=wovenMat(blue?'#172b49':'#ece9dd',blue?7:13);this.hakamaFabric=this.fabric.clone();this.hakamaFabric.vertexColors=true;this.fold=wovenMat(blue?'#13243d':'#d0d4cf',blue?17:23);this.armor=lacquerMat('#111b23');this.trim=lacquerMat('#4a5b61');this.skin=toonMat('#c5a284',.7);this.tape=toonMat(blue?'#ebe6cd':'#c94140',.58);this.metal=new T.MeshPhysicalMaterial({color:'#c1c9c3',roughness:.2,metalness:.88,clearcoat:.32});
     this.body=new T.Group();this.root.add(this.body);
     this.pelvis=new T.Group();this.body.add(this.pelvis);this.pelvis.position.y=1.04;
     this.trousers=[];

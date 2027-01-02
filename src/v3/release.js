@@ -1,2 +1,2 @@
-export const RELEASE_VERSION='2.1.18';
-export const RELEASE_BUILD='lineup-victory-exit';
+export const RELEASE_VERSION='2.1.19';
+export const RELEASE_BUILD='red-white-identity-uniform';

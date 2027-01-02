@@ -15,8 +15,8 @@ export async function installTexturedOfficials(dojo){
     if(identity.glasses)addGlasses(rig.mesh);
     for(const child of parent.children)if(child!==flags.red&&child!==flags.white)child.visible=false;
     for(const arm of [flags.red,flags.white]){
-      arm.position.x=Math.sign(arm.position.x)*.22;arm.position.y=1.526;
-      for(const child of arm.children){child.visible=child.name==='referee-flag-pole'||child.name==='referee-flag-cloth';if(child.visible)child.position.y-=.085;}
+      arm.position.x=Math.sign(arm.position.x)*.22;arm.position.y=.54-rig.sole;
+      for(const child of arm.children){child.visible=child.name==='referee-flag-pole'||child.name==='referee-flag-cloth';if(child.visible)child.position.y-=.145;}
     }
     parent.add(rig.mesh);
     rig.mesh.material.roughness=.82;rig.mesh.material.metalness=0;
@@ -48,7 +48,7 @@ export async function installTexturedOfficials(dojo){
     for(const {rig,flags,parent} of officials){
       parent.updateMatrixWorld(true);
       const arms=[flags.red,flags.white].sort((a,b)=>a.position.x-b.position.x);
-      const targets=arms.map(arm=>rig.mesh.worldToLocal(arm.localToWorld(new T.Vector3(Math.sign(arm.position.x)*.024,-.580,.035))));
+      const targets=arms.map(arm=>rig.mesh.worldToLocal(arm.localToWorld(new T.Vector3(Math.sign(arm.position.x)*.024,-.640,.035))));
       const inverse=rig.mesh.getWorldQuaternion(new T.Quaternion()).invert();
       const rotations=arms.map(arm=>inverse.clone().multiply(arm.getWorldQuaternion(new T.Quaternion())));
       rig.update(targets,rotations,parent.userData.gait);

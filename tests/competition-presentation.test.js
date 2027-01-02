@@ -6,8 +6,8 @@ import {attackMotion} from '../src/motion.js';
 import {flagDecision,observationTarget,spectatorReaction} from '../src/v3/competition-presentation.js';
 
 test('point flags respond in sequence, agree on side and lower on restart',()=>{
-  assert.deepEqual([0,1,2].map(i=>flagDecision(2.21,i,false)),[0,0,1]);
-  assert.deepEqual([0,1,2].map(i=>flagDecision(2,i,true)),[-1,-1,-1]);
+  assert.deepEqual([0,1,2].map(i=>flagDecision(2.21,i,false)),[0,0,-1]);
+  assert.deepEqual([0,1,2].map(i=>flagDecision(2,i,true)),[1,1,1]);
   assert.deepEqual([0,1,2].map(i=>flagDecision(0,i,true)),[0,0,0]);
 });
 test('official stations keep their side of the court and return home for ceremony',()=>{
